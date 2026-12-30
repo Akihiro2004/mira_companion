@@ -1,0 +1,19 @@
+1 ICON "mira.ico"
+1 24 "mira.manifest"
+1 VERSIONINFO
+FILEVERSION VER_NUM
+PRODUCTVERSION VER_NUM
+FILETYPE 1
+{
+  BLOCK "StringFileInfo" { BLOCK "040904B0" {
+    VALUE "CompanyName", "Darrien"
+    VALUE "FileDescription", "Mira"
+    VALUE "FileVersion", VER_TEXT
+    VALUE "InternalName", "Mira"
+    VALUE "LegalCopyright", "Copyright (c) 2026 Darrien"
+    VALUE "OriginalFilename", "Mira.exe"
+    VALUE "ProductName", "Mira"
+    VALUE "ProductVersion", VER_TEXT
+  } }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
+}

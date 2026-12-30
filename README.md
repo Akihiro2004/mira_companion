@@ -1,0 +1,30 @@
+# Mira
+
+![Mira](windows/small.png)
+
+Mira lives on your Windows desktop. She walks along your windows, climbs the edges, eats cookies, dances, plays rock-paper-scissors and sits quietly in the corner when you need to focus.
+
+## Install
+
+Download `Mira-Setup` from the [latest release](../../releases/latest) and run it. It needs no administrator rights. When there is a new version Mira tells you, and updates herself if you say yes.
+
+Right-click her for everything she can do. Her icon near the clock has the same for when she is out of reach.
+
+## Build
+
+On Windows, in Git Bash, with a JDK, Clang, the Windows SDK, Inno Setup 6 and a Java 8 runtime (64 bit) unpacked in `app/jre`:
+
+    sh build.sh          # app/Mira.exe
+    sh build.sh setup    # build/Mira-Setup-<version>.exe
+
+## Release
+
+1. Raise `version` in `source/resources/app.properties`.
+2. Run `sh build.sh setup`.
+3. Make a GitHub release with the tag `v<version>` and attach the `Mira-Setup` file.
+
+Every installed Mira finds it within six hours.
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE) and [app/licenses](app/licenses).

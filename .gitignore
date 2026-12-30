@@ -1,0 +1,15 @@
+# built
+build/
+app/Mira.jar
+app/Mira.exe
+app/jre/
+
+# of the user
+app/conf/settings.properties
+app/conf/*.tsv
+app/conf/*.log*
+app/conf/*.lck
+.env
+
+# workshop
+_work/

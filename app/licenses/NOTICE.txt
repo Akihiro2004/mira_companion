@@ -1,0 +1,13 @@
+Mira, a desktop companion
+Copyright (c) 2026 Darrien (Akihiro2004)
+
+This program is free software under the GNU General Public License, version 3 (GPL-3.0.txt).
+Mira herself (the character, her pictures and the icon) belongs to Darrien (Akihiro2004) and is not covered by that licence.
+
+Parts by others, changed for Mira in 2026:
+- Program code from the open-source desktop pet NeuroPet by weiwei1129, GPL-3.0
+- Engine: Shimeji-ee and Shimeji by Yuki Yamada, see engine.txt
+- hqx-java picture scaling by Maxim Stepin, Cameron Zemek, Tamme Schichler and A. Eduardo García, LGPL-3.0
+- Java Native Access (JNA), Apache License 2.0
+- Eclipse Temurin (Java 8), GPL-2.0 with Classpath Exception, see jre\LICENSE
+The source code is in the GitHub repository this program was released from.
