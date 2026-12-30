@@ -190,6 +190,7 @@ implements Behavior {
                 }
                 if (hotspotIsActive == HotspotResult.ACTIVE) break block19;
                 if (this.getAction().hasNext()) {
+                    if (mira.pet.Cinema.on()) break block19;    // she is outside on purpose
                     if (!(this.getMascot().getBounds().getX() + this.getMascot().getBounds().getWidth() <= (double)this.getEnvironment().getScreen().getLeft()) && !((double)this.getEnvironment().getScreen().getRight() <= this.getMascot().getBounds().getX()) && !((double)this.getEnvironment().getScreen().getBottom() <= this.getMascot().getBounds().getY())) break block19;
                     log.log(Level.INFO, "Out of the screen bounds({0},{1})", new Object[]{this.getMascot(), this});
                     if (!mira.pet.Screens.fixed() && Boolean.parseBoolean(Main.getInstance().getProperties().getProperty("Multiscreen", "true"))) {

@@ -56,6 +56,10 @@ public class Manager {
         return exitOnLastRemoved;
     }
 
+    private volatile boolean hurry = false;
+    /** She answers a touch at once, not with the next step. */
+    public void hurry() { hurry = true; }
+
     public void start() {
         if (thread != null && thread.isAlive()) {
             return;
@@ -66,6 +70,7 @@ public class Manager {
             try {
                 while (true) {
                     final long cur = System.nanoTime() / 1000000;
+                    if (hurry) { hurry = false; prev = cur - TICK_INTERVAL; }
                     if (cur - prev >= TICK_INTERVAL) {
                         if (cur > prev + TICK_INTERVAL * 2) {
                             prev = cur;
@@ -75,7 +80,7 @@ public class Manager {
                         tick();
                         continue;
                     }
-                    Thread.sleep(1, 0);
+                    Thread.sleep(Math.max(1, Math.min(5, TICK_INTERVAL - (cur - prev))));
                 }
             } catch (final InterruptedException ignored) {
             }

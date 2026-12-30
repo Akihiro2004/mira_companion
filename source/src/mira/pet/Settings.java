@@ -451,7 +451,9 @@ final class Settings {
         toggle(i, "PetHearts", "Hearts while you pat her", null);
         toggle(i, "Cookies", "Cookies", "Feed her by hand, or steal the cookie back");
         toggle(i, "CookieBank", "Cookie savings", "Counts the cookies you win from each other");
-        toggle(i, "Diary", "Diary", "Pats, cookies and wins of the day. It stays on this PC");
+        toggle(i, "ToySounds", "Toy and game sounds", null);
+        toggle(i, "ToysAlone", "Plays with toys on her own", "Now and then she picks up a toy that lies around");
+        toggle(i, "Diary", "Diary", "Pats, cookies, toys and wins of the day. It stays on this PC");
         toggle(i, "Replay", "Keep the last 10 seconds", "So you can save what she just did as a GIF. Only Mira is in it, never your desktop");
         Card w = new Card(p, "On her own");
         toggle(w, "SitInWindows", "Sits on your windows", "She rides along when you move them");
@@ -459,6 +461,8 @@ final class Settings {
         toggle(w, "MusicDance", "Dances to your music", "She hears how loud it is, nothing is recorded");
         toggle(w, "Lonely", "Dances by herself sometimes", null);
         toggle(w, "LockRest", "Rests while the PC is locked", null);
+        Card q = new Card(p, "In focus mode");
+        toggle(q, "FocusSight", "Keeps clear of what you work on", "She looks at the bottom edge of the screen and sits where you need it least. Nothing is saved or sent, and private windows are never looked at");
         Card s = new Card(p, "Sulking");
         number(s, "SulkThrows", "Throws until she sulks", "Then she avoids the mouse for a while", 1, 50, 1);
         number(s, "SulkWindowSeconds", "Within this many seconds", null, 10, 3600, 10);
@@ -519,7 +523,7 @@ final class Settings {
         Card a = new Card(p, "Mira");
         number(a, "@Scaling", "Size", "She comes back in the new size after you save", 0.5, 4, 0.1);
         segmented(a, "@ActivityLevel", "Liveliness", "How often she thinks of something new to do", new String[]{"Calm", "Normal", "Lively"}, new String[]{"calm", "normal", "active"});
-        toggle(a, "Smooth", "Smooth movement", "Moves at 60 frames a second. Turn it off to save battery");
+        toggle(a, "Smooth", "Smooth movement", "As smooth as your screen allows, a little less on battery");
         toggle(a, "@Sounds", "Sounds", null);
         Card b = new Card(p, "On the desktop");
         toggle(b, "HideFullscreen", "Hides during full-screen videos", "She slips off the screen and peeks back in when you are done. Games and slideshows too");

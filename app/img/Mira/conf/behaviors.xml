@@ -24,7 +24,7 @@
 			<Behavior Name="Rps" Frequency="0" Hidden="true" />
 			<Behavior Name="Photo" Frequency="0" Hidden="true" />
 			<Behavior Name="Quiet" Frequency="0" Hidden="true" />
-			<Behavior Name="QuietNap" Frequency="0" Hidden="true" />
+			<Behavior Name="Play" Frequency="0" Hidden="true" />
 			<Behavior Name="Doze" Frequency="0" Hidden="true" />
 			<Behavior Name="Yawn" Frequency="0" Hidden="true" />
 			<Behavior Name="Lonely" Frequency="0" Hidden="true" />

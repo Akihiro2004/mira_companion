@@ -18,6 +18,9 @@ public class MascotImage {
 
     private final Dimension size;
 
+    /** "Mira/walk_01" */
+    public String name = "";
+
     public MascotImage(final NativeImage image, final Point center, final Dimension size) {
         this.image = image;
         this.center = center;

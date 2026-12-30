@@ -52,4 +52,10 @@ public class ImagePairs {
         }
         return imagePairs.get(filename).getImage(isLookRight);
     }
+
+    private static final java.util.concurrent.ThreadPoolExecutor reader = new java.util.concurrent.ThreadPoolExecutor(1, 1, 5, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>(400),
+        r -> { Thread t = new Thread(r, "Mira-Pictures"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY + 1); return t; }, new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy());
+    static { reader.allowCoreThreadTimeOut(true); }
+    /** It will be needed in a moment: read it now, so that nothing has to wait for the disk then. */
+    public static void soon(final ImagePair p, final boolean right) { if (p != null && p.loaded(right) == null) reader.execute(() -> { if (p.loaded(right) == null) p.getImage(right); }); }
 }

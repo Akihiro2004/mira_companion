@@ -142,6 +142,10 @@ public final class Screens {
         return new String[][]{shown.toArray(new String[0]), kept.toArray(new String[0])};
     }
 
+    /** Her size on a new PC: as large on a big screen as on a small one. More than 2.5 would no longer be sharp. */
+    static String fits() { try { Rectangle b = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().getBounds(); return fits(Math.min(b.width, b.height)); } catch (Throwable t) { return "1.5"; } }
+    static String fits(int high) { return "" + Math.round(Math.max(1.2, Math.min(2.5, high * 1.5 / 1080)) * 10) / 10.0; }
+
     /** How much bigger than her pictures she is drawn. */
     public static double scaling() { try { return Double.parseDouble(mira.engine.Main.getInstance().getProperties().getProperty("Scaling", "1.0")); } catch (Exception e) { return 1; } }
 }

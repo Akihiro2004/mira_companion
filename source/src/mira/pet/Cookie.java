@@ -290,7 +290,7 @@ public final class Cookie {
     /** Could she come now? {@code asked}: the user has given it to her. */
     private static boolean free(Mascot m, boolean asked) { return free(m, asked, false); }
     private static boolean free(Mascot m, boolean asked, boolean hungry) {
-        if (Brain.left(m) || m.isDragging() || snacks(m) && !(hungry && of(m, true) == null) || Petting.isDown(m) || Roles.of(m) != null || full(m) && !hungry || Brain.life(m).sulking() && !asked) return false;
+        if (Games.on() || Brain.left(m) || m.isDragging() || snacks(m) && !(hungry && of(m, true) == null) || Petting.isDown(m) || Roles.of(m) != null || full(m) && !hungry || Brain.life(m).sulking() && !asked) return false;
         return asked ? !Brain.contact(Brain.behaviorName(m)) : Brain.interruptible(m) && !Focus.on();
     }
 

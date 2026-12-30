@@ -15,12 +15,13 @@ public final class Cfg {
     static final Map<String, String> DEFAULTS = new LinkedHashMap<String, String>();
 
     static {
-        put("@Scaling", "1.5", "@Filter", "bicubic", "@ActivityLevel", "normal", "@Throwing", "true", "@Sounds", "true", "@Multiscreen", "true", "@ClickThrough", "false", "@RememberPositions", "true");
+        put("@Scaling", Screens.fits(), "@Filter", "bicubic", "@ActivityLevel", "normal", "@Throwing", "true", "@Sounds", "true", "@Multiscreen", "true", "@ClickThrough", "false", "@RememberPositions", "true");
         put("Smooth", "true", "StayOn", "any", "CpuBusyPercent", "85");
         put("Life", "true", "LonelyMinutes", "10", "SulkThrows", "3", "SulkWindowSeconds", "120", "SulkSeconds", "90");
         put("PokeReact", "true", "PetHearts", "true", "Cookies", "true", "CookieBank", "true", "Diary", "true", "Replay", "true", "Rps", "true");
+        put("ToySounds", "true", "ToysAlone", "true", "BestBall", "0", "BestBalloon", "0", "BestCatch", "0", "BestSneak", "0", "BestStars", "0");
         put("SitInWindows", "true", "SitOnUi", "true", "MusicDance", "true", "Lonely", "true", "LockRest", "true", "HideFullscreen", "true");
-        put("RemindSound", "true", "FocusAlways", "false", "UpdateCheck", "true", "UpdateSkip", "", "Autostart", "false");
+        put("RemindSound", "true", "FocusAlways", "false", "FocusSight", "true", "UpdateCheck", "true", "UpdateSkip", "", "Autostart", "false");
     }
     private static void put(String... kv) { for (int i = 0; i < kv.length; i += 2) DEFAULTS.put(kv[i], kv[i + 1]); }
 

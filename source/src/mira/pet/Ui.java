@@ -61,11 +61,21 @@ public final class Ui {
         return l;
     }
 
+    static JMenu toys(final Mascot m) {
+        JMenu l = new JMenu("Toys"); final String[] tips = {"Throw it. She catches it and throws it back", "Tap it with your mouse and keep it in the air together", "Throw it. She fetches it and sends it back", "Hangs on your mouse, she jumps for it. Click to put it down", "Drag the bottle around to blow bubbles"};
+        for (int k = 0; k < Toys.NAMES.length; k++) { final int kind = k; item(l, Toys.NAMES[k], tips[k], () -> Toys.give(kind, m)); }
+        if (Toys.any()) item(l, Toys.CLEAR, "Or right-click any toy", Toys::away);
+        return l;
+    }
+
     static JMenu game(final Mascot m) {
         JMenu l = new JMenu("Games");
-        item(l, "Rock, paper, scissors", null, () -> Rps.user(m, false));
-        if (Cookie.on()) item(l, "Play for a cookie", "She bets one and you bet one. The winner takes both", () -> Rps.user(m, true));
+        if (Games.on()) { item(l, "Stop the game", null, Games::stop); return l; }
+        final String[] tips = {"Click her five times before the time is up. She dodges", "Follow the cup with the cookie. Two of three right and it is yours", "Move only while her eyes are closed, and not too fast", "She runs under your mouse. Stars and hearts count, clouds do not", "Click her hand, or swing your mouse through it"};
+        for (int k = 0; k < Games.NAMES.length; k++) { final int kind = k; item(l, Games.NAMES[k], tips[k], () -> Games.start(kind, m)); }
         if (Hide.possible()) item(l, "Hide and seek", "She hides behind a window and peeks out. Click her to find her", () -> Hide.start(m, false));
+        item(l, "Rock, paper, scissors", null, () -> Rps.user(m, false));
+        if (Cookie.on()) item(l, "Play for a cookie", "Rock, paper, scissors. She bets one and you bet one, the winner takes both", () -> Rps.user(m, true));
         return l;
     }
 

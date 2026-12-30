@@ -123,6 +123,7 @@ implements Serializable {
             }
         }
         if (javax.swing.SwingUtilities.isLeftMouseButton(event)) mira.pet.Brain.onMousePressed(this);
+        Smooth.touched(this); if (this.getManager() != null) this.getManager().hurry();
     }
 
     private void mouseReleased(MouseEvent event) {
@@ -142,6 +143,7 @@ implements Serializable {
             }
         }
         if (ownClick) mira.pet.Brain.afterClick(this);
+        Smooth.touched(this); if (this.getManager() != null) this.getManager().hurry();
     }
 
     private void showPopup(int x, int y) {
@@ -339,12 +341,8 @@ implements Serializable {
         return mira.pet.Brain.engineCount(this.manager, this.imageSet);
     }
 
-    /** For the action "Quiet" (focus mode). */
-    public int getQuietX() { return mira.pet.Focus.goal(); }
-    public boolean isQuietHurry() { return mira.pet.Focus.hurry(); }
     /** For the action Slip: which pictures. */
     public int getSlip() { return mira.pet.Cinema.pose(); }
-    public boolean isQuietShy() { return mira.pet.Focus.shy(); }
 
     public int getTotalCount() {
         return mira.pet.Brain.engineCount(this.manager, null);

@@ -2,7 +2,7 @@
 
 ![Mira](windows/small.png)
 
-Mira lives on your Windows desktop. She walks along your windows, climbs the edges, eats cookies, dances, plays rock-paper-scissors and sits quietly in the corner when you need to focus.
+Mira lives on your Windows desktop. She walks along your windows, climbs the edges, eats cookies, dances and plays with you: throw her a ball, keep a balloon in the air, fly a paper plane, or try one of eight games. When you need to focus she keeps away from your mouse and from the part of the screen you are working on.
 
 ## Install
 

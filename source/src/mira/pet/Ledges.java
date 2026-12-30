@@ -588,6 +588,10 @@ public final class Ledges {
         return mockFront != null ? null : Win.picture(screen.x + x, screen.y + y, w, h);
     }
 
+    /** For focus mode (Sight): that part of the screen, null when it cannot be had. Always the same array. */
+    static int[] shot(int x, int y, int w, int h) { if (mine == null || mine.length != w * h) mine = new int[w * h]; return Win.into(mine, x, y, w, h); }
+    private static int[] mine;
+
     /** Only loaded on Windows. */
     private static final class Win {
         interface Gdi extends StdCallLibrary {
@@ -609,7 +613,8 @@ public final class Ledges {
         private static int[] whole;                       // used again every time: 5 MB of rubbish every few seconds would make the movements stutter
 
         /** That part of the screen as it is now (without the mouse pointer), or null. A large picture is only good until the next one. */
-        static int[] picture(int x, int y, int w, int h) {
+        static int[] picture(int x, int y, int w, int h) { int n = w * h; int[] r = n < 200000 ? new int[n] : whole != null && whole.length == n ? whole : (whole = new int[n]); return into(r, x, y, w, h); }
+        static int[] into(int[] r, int x, int y, int w, int h) {
             Pointer sc = User.I.GetDC(null);
             if (sc == null) return null;
             Pointer mem = null, bm = null, old = null;
@@ -624,9 +629,7 @@ public final class Ledges {
                 old = Gdi.I.SelectObject(mem, bm);
                 if (!Gdi.I.BitBlt(mem, 0, 0, w, h, sc, x, y, 0x00CC0020)) return null;
                 Gdi.I.GdiFlush();
-                int n = w * h;
-                int[] r = n < 200000 ? new int[n] : whole != null && whole.length == n ? whole : (whole = new int[n]);
-                bits[0].read(0, r, 0, n);
+                bits[0].read(0, r, 0, w * h);
                 return r;
             } finally {
                 if (old != null) Gdi.I.SelectObject(mem, old);

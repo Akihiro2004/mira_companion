@@ -16,6 +16,7 @@ import java.util.Arrays;
 public class Animation {
     private Variable condition;
     private final Pose[] poses;
+    private int duration = -1;
     private final Hotspot[] hotspots;
 
     public Animation(final Variable condition, final Pose[] poses, final Hotspot[] hotspots) {
@@ -40,7 +41,11 @@ public class Animation {
         getCondition().initFrame();
     }
 
+    /** Its pictures are needed in a moment. */
+    public void ahead(final Mascot mascot) { for (final Pose p : poses) mira.engine.image.ImagePairs.soon(p.getImage(), mascot.isLookRight()); }
+
     public void next(final Mascot mascot, final int time) {
+        if (time % getDuration() == 0) ahead(mascot);
         getPoseAt(time).next(mascot);
     }
 
@@ -58,7 +63,8 @@ public class Animation {
     }
 
     public int getDuration() {
-        return Arrays.stream(getPoses()).mapToInt(Pose::getDuration).sum();
+        if (duration < 0) { int d = 0; for (final Pose p : poses) d += p.getDuration(); duration = d; }
+        return duration;
     }
 
     private Variable getCondition() {

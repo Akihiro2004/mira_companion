@@ -23,6 +23,7 @@ public class MascotEnvironment {
 
     /** the work area; in full screen down to the edge of the screen. */
     private Area ground() {
+        if (mira.pet.Screens.mockAll != null) return mira.pet.Screens.mockAll;
         return mira.pet.Ledges.ground(this.impl.getWorkArea());
     }
 
@@ -36,7 +37,7 @@ public class MascotEnvironment {
     }
 
     public Area getWorkArea(Boolean ignoreSettings) {
-        if (mira.pet.Screens.fixed()) {    // they were told to stay on one screen
+        if (mira.pet.Screens.mockAll != null || mira.pet.Screens.fixed()) {    // they were told to stay on one screen
             this.currentWorkArea = this.ground();
             return this.currentWorkArea;
         }
@@ -193,6 +194,7 @@ public class MascotEnvironment {
     }
 
     private boolean allowScreenBorder(boolean ignoreSeparator, MonitorGeometry.Side side) {
+        if (mira.pet.Screens.mockAll != null) return true;
         if (mira.pet.Screens.fixed()) return true;    // the edges of the screen they stay on are always edges
         if (!ignoreSeparator) return true;
         return side == MonitorGeometry.Side.TOP || side == MonitorGeometry.Side.BOTTOM

@@ -32,9 +32,9 @@ public class ImagePairLoader {
                 String n = right && rightName != null ? rightName : name;
                 try {
                     BufferedImage a = ImageIO.read(new File("./img/" + n)), i = hd(n) ? fine(a, scaling / 2) : scale(premultiply(a), scaling, filter);
-                    if (!right) return new MascotImage(i, new Point((int) Math.round(cx * scaling), (int) Math.round(cy * scaling)));
-                    if (rightName == null) i = flip(i);
-                    return new MascotImage(i, new Point(i.getWidth() - (int) Math.round(cx * scaling), (int) Math.round(cy * scaling)));
+                    if (right && rightName == null) i = flip(i);
+                    int x = (int) Math.round(cx * scaling), y = (int) Math.round(cy * scaling);
+                    MascotImage o = new MascotImage(i, new Point(right ? i.getWidth() - x : x, y)); o.name = name.replaceAll("^/|(?i)\\.png$", ""); return o;
                 } catch (IOException | RuntimeException e) {
                     log.log(Level.WARNING, "picture " + n, e);
                     return null;
@@ -45,7 +45,7 @@ public class ImagePairLoader {
 
     private static final java.util.Map<String, Boolean> HD = new java.util.concurrent.ConcurrentHashMap<String, Boolean>();
     /** A character with a file hd.txt is drawn twice as large as the places in her motion files say. */
-    private static boolean hd(String name) { return HD.computeIfAbsent(name.replaceAll("^/|/[^/]*$", ""), s -> new File("./img/" + s + "/hd.txt").exists()); }
+    private static boolean hd(String name) { return HD.computeIfAbsent(name.replaceAll("^/|(?<=[^/])/.*$", ""), s -> new File("./img/" + s + "/hd.txt").exists()); }
     /** Smooth at any size: halved while it is more than twice too large, then the rest. */
     static BufferedImage fine(BufferedImage a, double k) {
         int w = (int) Math.round(a.getWidth() * k), h = (int) Math.round(a.getHeight() * k), cw = a.getWidth(), ch = a.getHeight();

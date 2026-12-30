@@ -15,7 +15,7 @@ import javax.swing.*;
  * a square with more behind it turns the page inside the same card, and a long page scrolls.
  */
 final class MenuPanel extends Skin.Card {
-    private static final int WIDE = 296, HIGH = 330, COLS = 4, ROW = 36;
+    private static final int WIDE = 296, HIGH = 330, COLS = 3, ROW = 36;
     private final Runnable close; private final Feel feel;
     private final JPanel stage = clear(new BorderLayout());
     private final List<JComponent> back = new ArrayList<JComponent>();
@@ -36,6 +36,7 @@ final class MenuPanel extends Skin.Card {
         act.add(windows);
         JPanel grid = clear(new GridLayout(0, COLS, Skin.px(4), Skin.px(4)));
         grid.add(me.tile("Snacks", COOKIE, Ui.snacks(m)));
+        grid.add(me.tile("Toys", TOY, Ui.toys(m)));
         grid.add(me.tile("Games", GAME, Ui.game(m)));
         grid.add(me.tile("Dance", DANCE, Ui.dances(m)));
         grid.add(me.tile("Photo", PHOTO, Ui.photo(m)));
@@ -47,6 +48,7 @@ final class MenuPanel extends Skin.Card {
         if (Focus.on()) { foot = clear(new BorderLayout()); foot.add(new Skin.Pill(Menus.MAIN, true, () -> { close.run(); Focus.stop(m); })); }
         else for (final JMenuItem i : new JMenuItem[]{come, pause, bye}) foot.add(new Skin.Pill(i.getText(), false, () -> { close.run(); i.doClick(0); }));
         JPanel home = clear(new BorderLayout(0, Skin.px(10)));
+        if (Games.on() || Toys.any()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(Games.on() ? new Skin.Pill("Stop the game", false, () -> { close.run(); Games.stop(); }) : new Skin.Pill(Toys.CLEAR, false, () -> { close.run(); Toys.away(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
         if (Cookie.littered() && !Focus.on()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(new Skin.Pill(Cookie.CLEAR, false, () -> { close.run(); Cookie.away(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
         home.add(me.feel, BorderLayout.NORTH); home.add(grid, BorderLayout.CENTER); home.add(foot, BorderLayout.SOUTH);
         me.show(home);
@@ -80,7 +82,7 @@ final class MenuPanel extends Skin.Card {
     }
     boolean goBack() { if (back.isEmpty()) return false; show(back.remove(back.size() - 1)); return true; }
     private void show(JComponent p) { now = p; stage.removeAll(); stage.add(p, BorderLayout.CENTER);
-        stage.setPreferredSize(null); stage.setPreferredSize(new Dimension(Skin.px(WIDE), Math.min(Skin.px(HIGH), stage.getPreferredSize().height)));
+        stage.setPreferredSize(null); stage.setPreferredSize(new Dimension(Skin.px(WIDE), back.isEmpty() ? stage.getPreferredSize().height : Math.min(Skin.px(HIGH), stage.getPreferredSize().height)));
         Window w = SwingUtilities.getWindowAncestor(this); if (w != null && isShowing()) { w.pack(); fits(w); }
         stage.revalidate(); stage.repaint();
     }
@@ -133,7 +135,7 @@ final class MenuPanel extends Skin.Card {
         }
     }
 
-    static final String COOKIE = "", GAME = "#M 7 7.5 L 17 7.5 C 21 7.5 22.8 17 20.6 18.6 C 18.6 20 16.6 15.6 15 15.6 L 9 15.6 C 7.4 15.6 5.4 20 3.4 18.6 C 1.2 17 3 7.5 7 7.5 Z;-M 8 9.8 L 8 13.2;-M 6.3 11.5 L 9.7 11.5;.O 14.9 12.6 1.1 1.1;*O 17.3 10.4 1.1 1.1",
+    static final String COOKIE = "", TOY = "#O 12 12 8.4 8.4;-M 11 3.9 C 7.6 8.4 8.4 14.6 14.4 20;-M 11 3.9 C 14.4 6.6 18.4 7.6 19.6 8.6;-M 11 3.9 C 8 5.4 4.6 9 3.8 13.4", GAME = "#M 7 7.5 L 17 7.5 C 21 7.5 22.8 17 20.6 18.6 C 18.6 20 16.6 15.6 15 15.6 L 9 15.6 C 7.4 15.6 5.4 20 3.4 18.6 C 1.2 17 3 7.5 7 7.5 Z;-M 8 9.8 L 8 13.2;-M 6.3 11.5 L 9.7 11.5;.O 14.9 12.6 1.1 1.1;*O 17.3 10.4 1.1 1.1",
         DANCE = "-M 9.8 17.5 L 9.8 6.5 L 19.8 4.5 L 19.8 15.5;-M 9.8 10 L 19.8 8;#O 7 17.7 2.8 2.3;#O 17 15.7 2.8 2.3", PHOTO = "#R 3 7 18 12.5 3.4;-M 8 7 L 9.5 4.4 L 14.5 4.4 L 16 7;-O 12 13.2 3.5 3.5;*O 17.8 10 1 1",
         FOCUS = "#O 12 13.6 7.4 7.4;*O 12 13.6 1.2 1.2;-M 12 9.4 L 12 13.6 L 14.9 15.3;-M 10 2.9 L 14 2.9;-M 12 2.9 L 12 6", BELL = "#M 5 17.3 C 7 15.5 6.5 13.5 6.5 11 C 6.5 7.5 9 5.3 12 5.3 C 15 5.3 17.5 7.5 17.5 11 C 17.5 13.5 17 15.5 19 17.3 Z;-M 10 20.2 C 11 21.3 13 21.3 14 20.2;-M 12 5.3 L 12 3.4",
         TELL = "#M 6.5 4 L 17.5 4 C 19.5 4 21 5.5 21 7.5 L 21 13 C 21 15 19.5 16.5 17.5 16.5 L 12 16.5 L 7.5 20.5 L 7.5 16.5 L 6.5 16.5 C 4.5 16.5 3 15 3 13 L 3 7.5 C 3 5.5 4.5 4 6.5 4 Z;*M 12 13.7 C 7.4 10.8 8.4 7.2 10.3 7.2 C 11.2 7.2 11.8 7.8 12 8.5 C 12.2 7.8 12.8 7.2 13.7 7.2 C 15.6 7.2 16.6 10.8 12 13.7 Z",

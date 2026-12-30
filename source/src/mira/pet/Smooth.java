@@ -6,6 +6,7 @@ import mira.engine.image.MascotImage;
 import mira.engine.image.TranslucentWindow;
 import mira.engine.win.SmoothWindow;
 import mira.engine.win.WindowAlpha;
+import mira.engine.win.WindowsNativeImage;
 import java.awt.Component;
 import java.awt.MouseInfo;
 import java.awt.Point;
@@ -14,7 +15,6 @@ import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -83,10 +83,10 @@ public final class Smooth {
         double lastChange = -1e9;
         boolean off = false;
         // the drawing; guarded by "this"
-        boolean held = false, through; boolean hid;
+        boolean held = false, through; boolean hid; int toy = 0;                 // toy: what she has in her hands
         double rides = -1e9, fadeAt = -1e9, fadeLen = 1, fadeX, fadeY, dx, dy;
-        int[] px, canvas;                                         // px = what was drawn last
-        int alpha, capW = 0, capH = 0, errors = 0;
+        WindowsNativeImage px; int[] canvas;                      // px = what was drawn last
+        int alpha, capW = 0, capH = 0, wantW = 0, wantH = 0, errors = 0; double sized = 0; volatile double quick = -1e9;
         // for everybody
         volatile double shownX, shownY;
         volatile int left, top;
@@ -118,6 +118,8 @@ public final class Smooth {
     }
 
     static boolean active(Mascot m) { return pets.containsKey(m); }
+    /** The mouse has just touched her: no delay for a moment. */
+    public static void touched(Mascot m) { Pet p = pets.get(m); if (p != null) { p.quick = now() + 220; wake(); } }
 
     /** Called by the engine instead of moving and repainting the window. False: draw it the original way. */
     public static boolean show(Mascot m, TranslucentWindow w) {
@@ -241,7 +243,7 @@ public final class Smooth {
         double[] beats = new double[15];                          // the screen's own rhythm: the time between two refreshes
         double beat = -1, refresh = 1000 / 60.0;
         int quick = 0, frames = 0, seen = 0;
-        boolean blind = false, half = false;                      // blind: Windows does not tell when the screen was drawn
+        boolean blind = false, half = false, saving = false;                      // blind: Windows does not tell when the screen was drawn
         while (true) {
             boolean busy = false;
             double t0 = now();
@@ -256,9 +258,9 @@ public final class Smooth {
                 beat = -1;
                 continue;
             }
-            if (frames++ % 120 == 0) half = cost > 8 || Perf.cpuBusy() || Desktop.foregroundFullscreen();        // leave the computer to the game
+            if (frames++ % 120 == 0) saving = battery(); if (frames % 120 == 1) half = cost > 8 || Perf.cpuBusy() || Desktop.foregroundFullscreen();        // leave the computer to the game
             if (blind && frames % 600 == 0) { blind = false; quick = 0; }
-            int every = Math.max(1, (int) (1000 / 60.0 / refresh + 0.2));                                        // faster screens: 60 to 90 pictures a second are enough
+            int every = Math.max(1, (int) (1000 / (saving || half ? 60.0 : 120.0) / refresh + 0.2));                      // up to 120 to 165 pictures a second, 60 on battery
             for (int k = half ? every * 2 : every; k > 0 && !blind; k--) {
                 double before = now(), after;
                 if (!SmoothWindow.waitForScreen()) blind = true;
@@ -275,9 +277,13 @@ public final class Smooth {
             if (blind) { try { Thread.sleep(Math.max(1, Math.round(frame + span - now()))); } catch (InterruptedException e) { return; } }
             double now = now(), off = now - (frame + span);
             if (Math.abs(off) > period * 0.7) frame = now;
-            else { frame += span + off * 0.15; period = Math.max(10, Math.min(20, period + off * 0.01)); }
+            else { frame += span + off * 0.15; period = Math.max(4, Math.min(20, period + off * 0.01)); }
         }
     }
+
+    private interface Power extends com.sun.jna.win32.StdCallLibrary { Power I = com.sun.jna.Native.load("kernel32", Power.class); int GetSystemPowerStatus(byte[] status); }
+    /** Runs on battery? */
+    static boolean battery() { try { byte[] s = new byte[12]; return Power.I.GetSystemPowerStatus(s) != 0 && s[0] == 0; } catch (Throwable t) { return false; } }
 
     private static Point cursor() {
         if (mockCursor != null) return mockCursor;
@@ -299,13 +305,18 @@ public final class Smooth {
                 if (i < p.count - 1) b = p.ring[(i + 1) & 7];
                 more = at < p.lastChange;
             }
-            double x = a.x, y = a.y;
+            if (z.drag || frame < p.quick) { a = z; b = null; more |= frame < p.quick; }                 // touched: what she does now, not what she did 46 ms ago
+            double x = a.x, y = a.y; Snap see = a; MascotImage img = a.img;
             int alpha = a.alpha;
             if (b != null && at > a.t) {
                 double f = Math.min(1, (at - a.t) / (b.t - a.t));
                 boolean one = a.win != null && a.win.equals(b.win) && a.right == b.right && a.below == b.below;          // on the same window: only what she does herself
                 int mx = b.x - a.x - (one ? b.wx - a.wx : 0), my = b.y - a.y - (one ? b.wy - a.wy : 0);
-                if (Math.abs(mx) <= JUMP && Math.abs(my) <= JUMP) { x += mx * f; y += my * f; }
+                if (Math.abs(mx) <= JUMP && Math.abs(my) <= JUMP) {
+                    x += mx * f; y += my * f;
+                    if (f >= .5) see = b;                                                                   // the picture that is nearer in time
+                    img = see.img; if (f > .25 && f < .75 && a.look == b.look && Math.abs(mx) + Math.abs(my) < 60 * Screens.scaling()) { MascotImage t = between(a.img, b.img, a.look); if (t != null) img = t; }
+                }
                 alpha += (int) Math.round((b.alpha - a.alpha) * f);
             } else if (b == null && at > a.t + 1 && at < a.t + 30 && p.lastChange == a.t) late++;      // the engine is behind: the mascot stands still for a moment
             Rectangle w0 = a.win != null && !z.drag ? SmoothWindow.now(a.win) : null;
@@ -330,28 +341,31 @@ public final class Smooth {
                 x += p.fadeX * k; y += p.fadeY * k;
                 more = true;
             }
-            // which picture
-            int[] px = original(a.img);
-            if (px == null) return more;
-            int w = a.img.getSize().width, h = a.img.getSize().height, ox = 0, oy = 0;
-            double dx = Math.rint((x - a.img.getCenter().x - ox) * 16) / 16, dy = Math.rint((y - a.img.getCenter().y - oy) * 16) / 16;
+            WindowsNativeImage px = original(img);
+            if (px == null) { giveUp(null); return false; }
+            int w = px.w, h = px.h, ox = px.x, oy = px.y;                                             // without the empty space round her
+            double dx = Math.rint((x - img.getCenter().x + ox) * 16) / 16, dy = Math.rint((y - img.getCenter().y + oy) * 16) / 16;
             Hide.View hid = Hide.view(p.m);                                              // hide and seek
             if (hid != null && hid.nothing && p.shown && p.empty) return more;                      // still nothing to be seen
             p.empty = hid != null && hid.nothing;
             if (hid != null) { dy = Math.rint((dy + hid.down) * 16) / 16; more |= !hid.nothing; }
+            int toy = Toys.carries(p.m);
             boolean moved = !p.shown || x != p.shownX || y != p.shownY || px != p.px, same = p.shown && px == p.px
-                && hid == null && !p.hid && dx == p.dx && dy == p.dy && alpha == p.alpha && a.through == p.through;
+                && hid == null && !p.hid && toy == p.toy && dx == p.dx && dy == p.dy && alpha == p.alpha && a.through == p.through;
             if (same) { p.shownX = x; p.shownY = y; return more; }
             double t0 = now();
             // the window lies on a coarse grid: it does not have to move for every pixel, and at 125 to 250 % there is nothing for Windows to round
             int left = Math.floorDiv((int) Math.floor(dx) - 1, 4) * 4, top = Math.floorDiv((int) Math.floor(dy) - 1, 4) * 4;
-            if (w + 7 > p.capW || h + 7 > p.capH) {
-                p.capW = Math.max(p.capW, (w + 22) / 16 * 16);
-                p.capH = Math.max(p.capH, (h + 22) / 16 * 16);
-                p.canvas = new int[p.capW * p.capH];
+            p.wantW = Math.max(p.wantW, w + 7); p.wantH = Math.max(p.wantH, h + 7);
+            boolean small = frame - p.sized > 3000;                                                    // grows at once; shrinks when nothing was that large for some seconds
+            if (w + 7 > p.capW || h + 7 > p.capH || small) {
+                int cw = (Math.max(p.wantW, small ? 0 : p.capW) + 31) / 32 * 32, ch = (Math.max(p.wantH, small ? 0 : p.capH) + 31) / 32 * 32;
+                if (cw != p.capW || ch != p.capH) { p.capW = cw; p.capH = ch; p.canvas = new int[cw * ch]; }
+                p.sized = frame; p.wantW = w + 7; p.wantH = h + 7;
             }
-            compose(px, w, h, dx - left, dy - top, p.canvas, p.capW, p.capH);
-            p.hid = hid != null;
+            compose(px.px, w, h, dx - left, dy - top, p.canvas, p.capW, p.capH);
+            if (toy != 0) Toys.dress(p.m, img, see.look, p.canvas, p.capW, p.capH, dx - ox - left, dy - oy - top);
+            p.toy = toy; p.hid = hid != null;
             if (hid != null) Hide.cut(hid, p.canvas, p.capW, p.capH, left, top);
             boolean ok = false;
             try { ok = !failNext && p.win.present(p.canvas, p.capW, p.capH, left, top, alpha); } catch (Throwable t) { log.log(Level.FINE, "present", t); }
@@ -364,9 +378,9 @@ public final class Smooth {
             p.px = px; p.dx = dx; p.dy = dy; p.alpha = alpha; p.through = a.through;
             p.shownX = x; p.shownY = y; p.left = left; p.top = top; p.shown = true;
             drawn++;
-            Replay.saw(p.m, a.img, a.look, dx + ox, dy + oy, alpha);
+            Replay.saw(p.m, see.img, see.look, dx - ox, dy - oy, alpha);
             List<double[]> tr = trace;
-            if (tr != null) tr.add(new double[]{frame, System.identityHashCode(p.m), x, y, System.identityHashCode(a.img), now() - t0});
+            if (tr != null) tr.add(new double[]{frame, System.identityHashCode(p.m), x, y, System.identityHashCode(img), now() - t0});
             List<int[]> sh = shots;
             if (sh != null && p.m == shotOf) { int[] one = new int[4 + p.canvas.length]; one[0] = left; one[1] = top; one[2] = p.capW; one[3] = p.capH; System.arraycopy(p.canvas, 0, one, 4, p.canvas.length); sh.add(one); }
             return more;
@@ -375,25 +389,26 @@ public final class Smooth {
 
     // ------------------------------------------------------------------ pixels
 
-    private static final Map<MascotImage, int[]> originals = new LinkedHashMap<MascotImage, int[]>(64, 0.75f, true) {
-        private static final long serialVersionUID = 1L;
-        @Override protected boolean removeEldestEntry(Map.Entry<MascotImage, int[]> e) { return size() > 360; }
-    };
-
     /** The pixels of an engine picture, exactly as the original window shows them. */
-    static int[] original(MascotImage i) {
-        synchronized (originals) {
-            int[] p = originals.get(i);
-            if (p == null) {
-                BufferedImage b = managed(i.getImage());
-                if (b == null) return null;
-                int w = b.getWidth(), h = b.getHeight();
-                p = b.getRGB(0, 0, w, h, null, 0, w);
-                for (int k = 0; k < p.length; k++) if (p[k] >>> 24 == 0) p[k] = 0;
-                originals.put(i, p);
-            }
-            return p;
+    static WindowsNativeImage original(MascotImage i) { Object n = i.getImage(); return n instanceof WindowsNativeImage ? (WindowsNativeImage) n : null; }
+
+    /** Drawings that belong between two others (conf/between.tsv): she walks, runs and climbs with 50 pictures a second instead of 25. */
+    private static volatile Map<String, String[]> tweens = null;
+    private static MascotImage between(MascotImage a, MascotImage b, boolean right) {
+        if (a == b || a.name.isEmpty() || b.name.isEmpty()) return null;
+        Map<String, String[]> l = tweens;
+        if (l == null) {
+            l = new java.util.HashMap<String, String[]>(); String set = a.name.substring(0, a.name.indexOf('/'));
+            try { for (String s : java.nio.file.Files.readAllLines(new java.io.File("./img/" + set + "/conf/between.tsv").toPath())) { String[] c = s.split("\t"); if (c.length < 5) continue; l.put(set + "/" + c[0] + ">" + set + "/" + c[1], c); l.put(set + "/" + c[1] + ">" + set + "/" + c[0], c); } }
+            catch (java.io.IOException e) { }
+            tweens = l;
         }
+        String[] c = l.get(a.name + ">" + b.name); if (c == null) return null;
+        String file = "/" + a.name.substring(0, a.name.indexOf('/')) + "/" + c[2] + ".png";
+        try {
+            if (!mira.engine.image.ImagePairs.contains(file)) mira.engine.image.ImagePairLoader.load(file, null, new Point(Integer.parseInt(c[3]), Integer.parseInt(c[4])), Screens.scaling(), mira.engine.image.ImagePairLoader.Filter.BICUBIC);
+            mira.engine.image.ImagePair p = mira.engine.image.ImagePairs.getImagePair(file); MascotImage i = p.loaded(right); if (i == null) mira.engine.image.ImagePairs.soon(p, right); return i;      // not read yet: the next time
+        } catch (Exception e) { l.remove(a.name + ">" + b.name); return null; }
     }
 
     private static int[] rowPass = new int[0];                    // guarded by "composing"
@@ -474,20 +489,4 @@ public final class Smooth {
         return a << 24 | r << 16 | g << 8 | b;
     }
 
-    private static java.lang.reflect.Field managedField = null;
-    /** The Java picture inside one of the engine's pictures. */
-    private static BufferedImage managed(Object ni) {
-        try {
-            if (ni instanceof BufferedImage) return (BufferedImage) ni;
-            if (managedField == null || managedField.getDeclaringClass() != ni.getClass()) {
-                java.lang.reflect.Field f = null;
-                for (Class<?> c = ni.getClass(); c != null && f == null; c = c.getSuperclass())
-                    for (java.lang.reflect.Field x : c.getDeclaredFields()) if (BufferedImage.class.isAssignableFrom(x.getType())) { f = x; break; }
-                if (f == null) return null;
-                f.setAccessible(true);
-                managedField = f;
-            }
-            return (BufferedImage) managedField.get(ni);
-        } catch (Throwable t) { return null; }
-    }
 }

@@ -148,8 +148,8 @@ final class Diary {
         if (today("focus") > 0) l.add(new String[]{"Focus", time(today("focus"))});
         row(l, "Pats", "pat"); row(l, "Cookies eaten", "cookie"); row(l, "Cookies you stole", "steal");
         if (today("win") + today("lose") > 0) l.add(new String[]{"Rock, paper, scissors", today("win") + " won, " + today("lose") + " lost"});
-        row(l, "Photos", "photo"); row(l, "Found her hiding", "hide");
-        return l.size() > 6 ? new ArrayList<String[]>(l.subList(0, 6)) : l;
+        row(l, "Played with toys", "toy"); row(l, "Games", "game"); row(l, "High fives", "five"); row(l, "Photos", "photo"); row(l, "Found her hiding", "hide");
+        return l.size() > 8 ? new ArrayList<String[]>(l.subList(0, 8)) : l;
     }
     private static void row(List<String[]> l, String name, String what) { int n = today(what); if (n > 0) l.add(new String[]{name, "" + n}); }
     private static void her(Graphics2D g, int y, int h) { BufferedImage p = Photo.pose("Mira", Brain.rnd.nextInt(3)); int w = (int) Math.round(p.getWidth() * h / (double) p.getHeight()); g.drawImage(p, (W - w) / 2, y - h, w, h, null); }

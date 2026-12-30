@@ -4,8 +4,6 @@ import mira.engine.Main;
 import mira.engine.Mascot;
 import mira.engine.Extras;
 import mira.engine.config.Configuration;
-import mira.engine.image.ImagePair;
-import mira.engine.image.ImagePairs;
 import mira.engine.image.MascotImage;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -41,7 +39,6 @@ public final class Petting {
     private static final class Hand { final java.util.ArrayDeque<double[]> way = new java.util.ArrayDeque<double[]>(); int turns; double side, flick; boolean down = true; Point from; Rectangle place, shell; long until, since, caught; int away, far, lost; String blush; double at, push, speed, lean, press, turn; Point last; int still, step; }
 
     private static Map<String, Head> heads = null;                                          // "Mira/shime1" -> where the head is
-    private static final Map<MascotImage, String> names = new WeakHashMap<MascotImage, String>();
     private static final Map<Mascot, Hand> hands = Collections.synchronizedMap(new WeakHashMap<Mascot, Hand>());
 
     /** Test hook: whether a mouse button is really down. */
@@ -80,27 +77,7 @@ public final class Petting {
 
     /** "Mira/shime1" for the picture it shows now. */
     private static String picture(Mascot m) { return name(m.getImage()); }
-    static String name(MascotImage i) {
-        if (i == null) return "";
-        synchronized (names) {
-            String n = names.get(i);
-            if (n != null) return n;
-            try {
-                Field f = ImagePairs.class.getDeclaredField("imagePairs");
-                f.setAccessible(true);
-                for (Map.Entry<?, ?> e : ((Map<?, ?>) f.get(null)).entrySet()) {
-                    String k = (String) e.getKey();                                         // "/Mira/shime1.png", with a second name behind it when there is an own picture for the other side
-                    int end = k.toLowerCase(java.util.Locale.ROOT).indexOf(".png");
-                    if (end < 1) continue;
-                    ImagePair p = (ImagePair) e.getValue();
-                    for (boolean right : new boolean[]{false, true}) { MascotImage one = p.loaded(right); if (one != null) names.put(one, k.substring(1, end)); }      // the one looked for is in memory: she shows it
-                }
-            } catch (Throwable t) { log.log(Level.WARNING, "pictures", t); }
-            n = names.get(i);
-            if (n == null) names.put(i, n = "");
-            return n;
-        }
-    }
+    static String name(MascotImage i) { return i == null ? "" : i.name; }
 
     /** The head in the picture as it is drawn now, or null (in the air, in a cloud, an unknown character). */
     private static Rectangle area(Mascot m, Head h) { return h == null ? null : place(m, h.at); }

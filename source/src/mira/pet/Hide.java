@@ -141,7 +141,7 @@ public final class Hide {
     private static void found(final Mascot m, String how) { tell("found " + m.getImageSet() + " " + how); end(m, true); if (!"window".equals(how)) { AudioOut.playWavBytes("found", AudioOut.chimeWav()); Diary.count("hide"); } Brain.later(150, () -> Brain.sayCategory(m, "hide.found", true)); }
     private static boolean end(final Mascot m, boolean falls) { synchronized (spots) { spots.remove(m); } if (falls) Brain.later(0, () -> Brain.actNow(m, "Fall")); return false; }
     /** The left button went down on her: true when that was it, then it is nothing else. */
-    public static boolean click(Mascot m) { Spot p = of(m); if (p == null) return false; if (p.phase == UP || p.phase == OUT) found(m, "click"); return true; }
+    public static boolean click(Mascot m) { if (Games.click(m)) return true; Spot p = of(m); if (p == null) return false; if (p.phase == UP || p.phase == OUT) found(m, "click"); return true; }
     /** She does something else now (told to, or closed). */
     static void tick() { List<Mascot> l; synchronized (spots) { l = new ArrayList<Mascot>(spots.keySet()); } for (Mascot m : l) { Spot p = of(m); if (p != null && System.currentTimeMillis() - p.since > 400 && !Brain.behaviorName(m).equals("Hide")) { synchronized (spots) { spots.remove(m); } tell("off " + Brain.behaviorName(m)); } } }
 
@@ -150,7 +150,7 @@ public final class Hide {
     /** {moved down so far, nothing of her below this y, or 0 and the window she is behind}; null: all of her as always. */
     static final class View { double down; int floor = Integer.MAX_VALUE; Rectangle behind, only; boolean nothing; }
     static View view(Mascot m) {
-        Spot p = of(m); if (p == null) return Cinema.view(); View v = new View(); double k = Math.min(1, (System.currentTimeMillis() - p.since) / (double) SINK_MS); k = k * k;
+        Spot p = of(m); if (p == null) { View a = Acts.view(m); return a != null ? a : Cinema.view(); } View v = new View(); double k = Math.min(1, (System.currentTimeMillis() - p.since) / (double) SINK_MS); k = k * k;
         if (p.phase == AWAY) v.nothing = true;
         else if (p.phase == SINK || p.phase == BACK) { v.floor = p.from.y; v.down = (p.phase == SINK ? k : 1 - k) * 132 * Screens.scaling(); }
         else v.behind = p.at;

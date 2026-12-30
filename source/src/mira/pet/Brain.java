@@ -191,7 +191,7 @@ public final class Brain {
         try {
             if (m == null || m.isDragging() || Extras.isBusy(m) || Petting.isOn(m) || Ledges.travels(m) || Errand.pending(m)) return false;
             String b = behaviorName(m);
-            return !protectedBehavior(b) && !b.equals("ChaseMouse") && !b.equals("Dance") && !b.equals("ShellSlide") && !b.equals("Snack") && !b.equals("Sing") && !b.equals("Ride") && !b.equals("Carry") && !b.equals("Want") && !b.equals("Rps") && !b.equals("Lonely") && !b.equals("Photo") && !b.equals("Eve") && !b.equals("Rum") && !b.equals("Ram") && !b.equals("Hide") && !b.equals("Listen") && !b.equals("Doze") && !b.equals("Yawn");           // on its way to the mouse, dancing or singing: no other idea of its own in between
+            return !protectedBehavior(b) && !b.equals("ChaseMouse") && !b.equals("Dance") && !b.equals("ShellSlide") && !b.equals("Snack") && !b.equals("Sing") && !b.equals("Ride") && !b.equals("Carry") && !b.equals("Want") && !b.equals("Rps") && !b.equals("Lonely") && !b.equals("Play") && !b.equals("Photo") && !b.equals("Eve") && !b.equals("Rum") && !b.equals("Ram") && !b.equals("Hide") && !b.equals("Listen") && !b.equals("Doze") && !b.equals("Yawn");           // on its way to the mouse, dancing or singing: no other idea of its own in between
         } catch (Throwable t) { return false; }
     }
 
@@ -261,6 +261,7 @@ public final class Brain {
         long now = System.currentTimeMillis();
         if (tickNo % 3 == 1) { try { Perf.sample(); } catch (Throwable t) { } }
         if (Hush.look()) return;                                                   // the screen is locked: they rest
+        Acts.tick();
         boolean lifeOn = Cfg.on("Life");
         double boredomPerSec = 100.0 / Math.max(1, Cfg.d("LonelyMinutes") * 60);
         Point cursor = null;
