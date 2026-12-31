@@ -47,7 +47,7 @@ public final class Brain {
         volatile long lastPat = 0;
         /** What it sits on inside a full-screen window, and when it goes there again. */
         Ledges.Ledge sat = null;
-        long nextVisit = 0, fell = 0;
+        long nextVisit = 0, nextTop = 0, leaves = 0, fell = 0;
         int falls = 0;
         public boolean sulking() { return System.currentTimeMillis() < sulkUntil; }
     }
@@ -327,7 +327,18 @@ public final class Brain {
             }
             d = Ledges.gaveWay.remove(m);
             if (d != null && now - d < 4000) { l.nextVisit = now + 20000 + rnd.nextInt(20000);  }
-            if (!any) { l.sat = null; if (l.falls == 0 || now - l.fell > 180000) l.nextVisit = 0; continue; }
+            if (!any) {
+                l.sat = null; if (l.falls == 0 || now - l.fell > 180000) l.nextVisit = 0;
+                // the window in front: soon after it has come, and now and then after that; she is lazier when she is tired
+                if (Ledges.onTop(m)) {
+                    l.nextTop = now + 40000 + rnd.nextInt(50000); if (l.leaves == 0) l.leaves = now + 45000 + rnd.nextInt(60000);
+                    if (now > l.leaves && interruptible(m) && Ledges.leap(m, m.getAnchor().x + (rnd.nextBoolean() ? 1 : -1) * (120 + rnd.nextInt(300)))) l.leaves = 0;       // down again for a while
+                    continue;
+                }
+                l.leaves = 0; if (Ledges.top(m) == null) l.nextTop = 0; else if (l.nextTop == 0) l.nextTop = now + 4000 + rnd.nextInt(8000);
+                else if (now > l.nextTop && !l.sulking()) l.nextTop = now + (Ledges.climb(m) ? (long) ((45000 + rnd.nextInt(45000)) / Math.max(.35, Day.energy())) : 2500);
+                continue;
+            }
             Ledges.Ledge on = Ledges.under(m);
             if (on == null) l.sat = null; else if (l.sat != on) l.sat = on;
             if (l.nextVisit == 0) { l.nextVisit = now + 800 + 4500L * n++ + rnd.nextInt(3500); continue; }

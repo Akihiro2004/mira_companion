@@ -341,8 +341,25 @@ public final class Ledges {
                     if (v > top) { top = v; best = l; bestX = x; }
                 }
             }
-            return best != null && go(m, best, bestX, here == null && !climbs);
+            return best != null && go(m, best, best.area.getTop(), bestX, here == null && !climbs);
         } catch (Throwable t) { log.log(Level.FINE, "visit", t); return false; }
+    }
+
+    /** An ordinary window in front, with room for her on its upper edge: from where to where. Null: none. */
+    static Rectangle top(Mascot m) {
+        Area a = Desktop.WIN ? mira.engine.win.SmoothWindow.standsArea() : null; if (a == null || !a.isVisible() || inside) return null;
+        Rectangle g = m.getEnvironment().getWorkArea().toRectangle(); double s = Screens.scaling(); int l = Math.max(a.getLeft(), g.x) + (int) (42 * s), r = Math.min(a.getRight(), g.x + g.width) - (int) (42 * s);
+        return r - l < 80 || a.getTop() < g.y + 125 * s || a.getTop() > g.y + g.height - 45 * s ? null : new Rectangle(l, a.getTop(), r - l, 0);
+    }
+    static boolean onTop(Mascot m) { Area a = Desktop.WIN ? mira.engine.win.SmoothWindow.standsArea() : null; return a != null && touches(m, a); }
+    /** Up there, and sits down: not right where the mouse is. False: not now. */
+    static boolean climb(Mascot m) {
+        try {
+            Rectangle t = top(m); Point p = m.getAnchor(); boolean wall = !Brain.onFloor(m) && m.getEnvironment().getWall().isOn(p); if (t == null || Focus.on() || !Brain.interruptible(m) || !wall && !Brain.onFloor(m) || onTop(m)) return false;
+            mira.engine.environment.Location c = m.getEnvironment().getCursor(); int best = 0; double near = 1e9;
+            for (int k = 0; k < 8; k++) { int x = t.x + Brain.rnd.nextInt(t.width); double far = Math.abs(x - p.x) * (.5 + Brain.rnd.nextDouble()); if (Math.hypot(c.getX() - x, c.getY() - t.y + 50) > 150 * Screens.scaling() && far < near) { near = far; best = x; } }
+            return near < 1e9 && go(m, null, t.y, best, !wall);
+        } catch (Throwable e) { log.log(Level.FINE, "climb", e); return false; }
     }
 
     private static Map<String, String> to(int x, Integer y) {
@@ -352,7 +369,7 @@ public final class Ledges {
         return r;
     }
 
-    private static boolean go(Mascot m, Ledge l, int x, boolean onGround) throws Exception {
+    private static boolean go(Mascot m, Ledge l, int y, int x, boolean onGround) throws Exception {
         Configuration c = Main.getInstance().getConfiguration(m.getImageSet());
         if (c == null) return false;
         List<Action> steps = new ArrayList<Action>();
@@ -364,11 +381,11 @@ public final class Ledges {
             steps.add(c.buildAction(Brain.rnd.nextBoolean() ? "Run" : "Dash", to(from, null)));
             takes += Math.abs(from - p.x) * 14L;
         }
-        steps.add(c.buildAction("Jumping", to(x, l.area.getTop())));
+        steps.add(c.buildAction("Jumping", to(x, y)));
         for (String s : new String[]{"SitWhileDanglingLegs", "SitDown"}) {              // always with her legs hanging down (see Frames): the other pictures end in a straight cut
             try { steps.add(c.buildAction(s, new HashMap<String, String>())); break; } catch (Exception e) { }
         }
-        aim.put(m, l);
+        if (l == null) aim.remove(m); else aim.put(m, l);
         travelling.put(m, System.currentTimeMillis() + takes + 2500);
         m.setBehavior(new UserBehavior("SitOnThing", new Sequence(c.getSchema(), new VariableMap(), steps.toArray(new Action[0])), c, true));
         return true;

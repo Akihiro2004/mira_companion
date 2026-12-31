@@ -14,7 +14,7 @@ final class Food extends Toys.Toy {
     private static final int[] BITES = {4, 2, 4, 3, 4, 4, 4, 4};
     /** How far it reaches below its middle. */
     private static final double[] LOW = {9.9, 11, 8.6, 15, 15, 7.8, 14, 9.5}, TOP = {9.9, 11, 9, 16.5, 16.6, 7, 16, 9.4};
-    final int kind; volatile int bites; volatile double lift; private double steam;
+    final int kind; volatile int bites; volatile double lift; private double steam; long stolen;                       // stolen: when the user took it away from her
     Food(int kind) { this.kind = kind; }
     boolean drink() { return kind >= BOBA; }
     int of() { return BITES[kind]; }
@@ -122,18 +122,27 @@ final class Food extends Toys.Toy {
 /** She eats it. */
 final class WithFood extends Playing {
     final Food e; WithFood(Food e, long now) { super(e, now); this.e = e; alone = false; }
-    static final int EATS = 10, GLAD = 11; private boolean loved; private int base; private double high;
+    static final int EATS = 10, GLAD = 11; private boolean loved, begs; private int base; private long near; private double high;
     @Override double holds() { return up() ? Notice.NOT_NOW : phase == EATS || phase == HAS ? .55 : phase == GLAD ? .7 : .35; }
     @Override double low() { return e.low(); }
     @Override boolean act(Mascot m) { if (phase == EATS && e.bites >= e.of()) return eats(m); if (phase != GLAD) return super.act(m); vx = 0; int f = steps(); if (up()) { hopLook(true); return true; } show(loved ? Acts.HEART : Acts.CHEER, Math.min(loved ? 53 : 47, f)); return f < (loved ? 54 : 48); }
     @Override boolean plays(Mascot m) {
-        if (phase == HAS) eat(); if (phase == EATS) return eats(m); double dx = (e.x - x) / s, h = (floor - e.y) / s;
-        if (e.held) { if (Math.abs(dx) < 42 && h > 34 && h < 104 && now - e.touched < 400 && !up() && now - e.born > 900) { e.held = false; m.setLookRight(dx > 0); chest(m); eat(); show(Acts.HOLD); Toys.tell("takes"); return true; } if (h > 34 && h < 118 && !up()) { if (to(m, e.x, 7)) face(m, e.x); eyes = Math.abs(vx) < s; } else watch(m); return true; }
+        if (phase == HAS) eat(m); if (phase == EATS) return eats(m); double dx = (e.x - x) / s, h = (floor - e.y) / s;
+        if (e.held && e.stolen > 0) { begs(m, dx, h); return true; } begs = false;
+        if (e.held) { if (Math.abs(dx) < 42 && h > 34 && h < 104 && now - e.touched < 400 && !up() && now - e.born > 900) { takes(m, dx); return true; } if (h > 34 && h < 118 && !up()) { if (to(m, e.x, 7)) face(m, e.x); eyes = Math.abs(vx) < s; } else watch(m); return true; }
         if (up()) { hopLook(false); return true; }
-        if (e.rested == 0) { if (Math.abs(dx) < 19 && h > 44 && h < 100 && e.vy > 0) { m.setLookRight(dx > 0); chest(m); eat(); show(Acts.HOLD); Toys.tell("catches"); return true; } double tx = e.x + e.vx * .3; if (to(m, tx, 10)) { face(m, e.x); show(Acts.HOLD); eyes = h > 90; } return true; }
+        if (e.rested == 0) { if (Math.abs(dx) < 19 && h > 44 && h < 100 && e.vy > 0) { m.setLookRight(dx > 0); chest(m); eat(m); show(Acts.HOLD); Toys.tell("catches"); return true; } double tx = e.x + e.vx * .3; if (to(m, tx, 10)) { face(m, e.x); show(Acts.HOLD); eyes = h > 90; } return true; }
         eyes = false; reach(m); return true;
     }
-    private void eat() { phase = EATS; base = e.bites; next(); }
+    /** Hers is in the hand of the user: she runs after it with her arms up, and has it back when it stays low for a moment. */
+    private void begs(Mascot m, double dx, double h) {
+        if (Math.abs(dx) > 48 || h > 118 || now - e.stolen < 1600) near = now; else if (now - near > 450 && !up()) { takes(m, dx); return; }
+        if (up()) { hopLook(false); return; }
+        if (!begs || Math.abs(dx) > 46) { begs = to(m, e.x, 10); if (!begs) return; next(); }
+        face(m, e.x); int k = steps() % 28; if (k == 20) { hop(20); hopLook(false); } else show(Acts.RAISE, steps() < 6 ? steps() : 5);
+    }
+    private void takes(Mascot m, double dx) { e.held = false; m.setLookRight(dx > 0); chest(m); eat(m); show(Acts.HOLD); Toys.tell("takes"); }
+    private void eat(Mascot m) { phase = EATS; base = e.bites; next(); if (e.stolen > 0) { e.stolen = 0; Mood.feel(m, "shares"); } }
     private boolean eats(Mascot m) {
         int f = steps(), wait = 12, bite = e.drink() ? 14 : 13, chew = e.drink() ? 22 : 25, k = f - wait, round = bite + chew; vx = 0; eyes = false;
         if (k < 0) { e.lift = 0; show(Acts.HOLD); return true; }

@@ -162,6 +162,17 @@ public final class Toys {
         }
         tell("held " + t.getClass().getSimpleName());
     }
+    /** The button went down on her: on the snack she holds? Then the mouse has it now, as much as is left. */
+    public static boolean snatch(Mascot m) {
+        Point c = Brain.cursorNow(); mira.engine.image.MascotImage i = m.getImage(); if (c == null || i == null) return false;
+        synchronized (all) {
+            Toy t = of(m); long now = System.currentTimeMillis(); if (!(t instanceof Food) || now - t.taken < t.comes) return false; Food f = (Food) t; if (f.bites >= f.of()) return false;
+            double[] p = hands(i.name.substring(i.name.lastIndexOf('/') + 1)); if (p == null) return false; Point at = m.getAnchor();
+            double x = at.x + (m.isLookRight() ? -1 : 1) * p[0] * t.s, y = at.y + (p[1] + 2 - f.lift - f.rest()) * t.s; if (Math.hypot(c.x - x, c.y - y) > 19 * t.s) return false;
+            t.x = x; t.y = y; grab(t, c); if (!t.held) return false; f.stolen = now;
+        }
+        Mood.feel(m, "stolen"); tell("stolen"); return true;
+    }
     private static void hand(Toy t, Point c, boolean down, double dt) {
         long now = System.currentTimeMillis(); t.touched = now; Rectangle r = Screens.of(c);
         if (r != null && !r.intersects(t.a)) { for (Screens.One o : Screens.all()) if (o.whole.equals(r) && Screens.home() == null) t.a = o.work; }     // carried to another screen

@@ -12,8 +12,6 @@ import com.sun.jna.Pointer;
 import com.sun.jna.ptr.LongByReference;
 
 import java.awt.*;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.logging.Logger;
 
 /**
@@ -22,8 +20,6 @@ import java.util.logging.Logger;
  * Currently developed by Shimeji-ee Group.
  */
 class WindowsEnvironment extends Environment {
-    private static HashMap<Pointer, Boolean> ieCache = new LinkedHashMap<>();
-
     public static Area workArea = new Area();
 
     public static Area activeIE = new Area();
@@ -40,16 +36,19 @@ class WindowsEnvironment extends Environment {
 
     private static final Logger log = Logger.getLogger(WindowsEnvironment.class.getName());
 
-    /** Every window with a title, but not the desktop itself. */
+    /** Every window with a title, but not the desktop itself. Asked anew each time: many programs show a window first and give it its title later. */
     private static boolean isIE(final Pointer ie) {
-        return ieCache.computeIfAbsent(ie, w -> {
-            char[] title = new char[1024]; int n = User32.INSTANCE.GetWindowTextW(w, title, 1024);
-            return n > 0 && !new String(title, 0, n).equals("Program Manager");
-        });
+        char[] title = new char[64]; int n = User32.INSTANCE.GetWindowTextW(ie, title, title.length);
+        return n > 0 && !new String(title, 0, n).equals("Program Manager");
+    }
+    /** Something that lies over the others without being a window to the user: one can click through it, or it is a tool or a widget that is not in the taskbar. Often nothing of it is to be seen. */
+    private static boolean overlay(Pointer w) {
+        int style = User32.INSTANCE.GetWindowLongW(w, -20);
+        return (style & 0x20) != 0 || (style & (0x80 | 0x8000000)) != 0 && (style & 0x40000) == 0;
     }
 
     private static IEResult isViableIE(Pointer ie) {
-        if (User32.INSTANCE.IsWindowVisible(ie) != 0) {
+        if (User32.INSTANCE.IsWindowVisible(ie) != 0 && !overlay(ie)) {
             // metro apps can be closed or minimised and still be considered "visible" by User32
             // have to consider the new cloaked variable instead
             LongByReference flagsRef = new LongByReference();
@@ -274,10 +273,4 @@ class WindowsEnvironment extends Environment {
         User32.INSTANCE.SystemParametersInfoW(User32.SPI_GETWORKAREA, 0, rect, 0);
         return new Rectangle(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
     }
-
-    @Override
-    public void refreshCache() {
-        ieCache.clear(); // will be repopulated next isIE call
-    }
-
 }

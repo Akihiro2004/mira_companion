@@ -81,7 +81,7 @@ implements Behavior {
     @Override
     public synchronized void mousePressed(MouseEvent event) throws CantBeAliveException {
         if (SwingUtilities.isLeftMouseButton(event)) {
-            if (mira.pet.Cookie.snatch(this.getMascot(), event.getPoint())) return;      // the cookie she holds
+            if (mira.pet.Cookie.snatch(this.getMascot(), event.getPoint()) || mira.pet.Toys.snatch(this.getMascot())) return;      // the cookie or the snack she holds
             if (mira.pet.Petting.press(this.getMascot(), event.getPoint())) {
                 return;    // on the head, in whatever pose, is petting
             }
