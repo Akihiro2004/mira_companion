@@ -42,6 +42,11 @@ public final class AudioOut {
         }
     }
 
+    /** The switches in the settings; the one place where they are asked. A voice for her would get its own here. */
+    static final String PLAY = "ToySounds", SNACKS = "SnackSounds", FIREWORKS = "FireworkSounds", BELL = "RemindSound";
+    static boolean on(String channel) { return Cfg.on("@Sounds") && Cfg.on(channel) && !Hush.silent(); }
+    static void play(String channel, Object owner, byte[] wav) { if (on(channel)) playWavBytes(owner, wav); }
+
     public static boolean playWavBytes(Object owner, byte[] wav) {
         try {
             if (Hush.silent()) { stop(owner); return true; }

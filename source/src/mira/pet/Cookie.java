@@ -86,7 +86,7 @@ public final class Cookie {
             all.add(p);
             run();
         }
-        if (wanted != null) Brain.touch(Brain.life(wanted));
+        if (wanted != null) Brain.life(wanted).lastTouch = System.currentTimeMillis();
         tell("give");
         return p;
     }
@@ -95,7 +95,7 @@ public final class Cookie {
     static boolean pour(Mascot m, int n) {
         if (!on() || CookieHeap.pour(m, n, area(m)) == 0) return false;
         tell("pour");
-        if (m != null) { Brain.touch(Brain.life(m)); }
+        if (m != null) Brain.life(m).lastTouch = System.currentTimeMillis();
         return true;
     }
     /** From the menu or by word: the pile, and what they say about it. */
@@ -238,7 +238,6 @@ public final class Cookie {
         }
         if (best == null) { tell("dropped"); lets(p, thrown, now); if (thrown && !p.yours) aim(p); return; }
         p.vx = p.vy = 0;
-        Brain.touch(Brain.life(best));
         final Mascot victim = p.victim;
         if (full(best) && best != victim) { Brain.sayCategory(best, "cookie.full", true); tell("full"); return; }
         p.wanted = best;
@@ -248,7 +247,7 @@ public final class Cookie {
         if (!Brain.actNow(best, "Snack")) { p.comes = null; later(p, best); return; }
         Brain.Life li = Brain.life(best);
         if (victim != best) Diary.count("cookie");
-        li.mood = Math.min(100, li.mood + 5); li.affinity = Math.min(100, li.affinity + (victim == best ? 0.3 : 0.8));
+        Mood.feel(best, victim == best ? "shares" : "cookie");
         boolean won = p.yours; p.yours = false; p.way = 0;
         if (victim == best) Bank.theft(best, -1); else if (victim != null || won) Bank.moves(null, best, 1);
         p.victim = null;
@@ -256,7 +255,7 @@ public final class Cookie {
         if (robbed) Brain.later(1600, () -> Brain.inTurn(who, 16, () -> Brain.sayCategory(who, "cookie.gift", true)));      // first the other one complains
         else Brain.sayCategory(best, won ? "cookie.prize" : victim == null ? "cookie.fed" : victim == best ? "cookie.back" : "cookie.gift", true);
         if (robbed) {                              // hers, and somebody else gets it
-            Brain.Life l = Brain.life(victim); l.mood = Math.max(0, l.mood - 7); l.affinity = Math.max(0, l.affinity - 0.4);
+            Mood.feel(victim, "stolen");
             Brain.sayCategory(victim, "cookie.given", true);
             Brain.later(450, () -> { if (Brain.onFloor(victim) && Brain.actNow(victim, "SitDown")) victim.setLookRight(who.getAnchor().x > victim.getAnchor().x); });      // sits there and has to look on
             tell("given away");
@@ -330,7 +329,7 @@ public final class Cookie {
                 if (e < d) { d = e; best = m; }
             }
             if (best == null) continue;
-            final Mascot m = best;
+            final Mascot m = best; if (!Notice.drops(m, "cookie", p, Notice.FOOD)) continue;
             p.comes = m; p.claimed = now + (Brain.onFloor(m) ? 0 : 9000);
             if (Brain.onFloor(m) ? !Brain.actNow(m, "Snack") : !Brain.go(m, "Snack")) { p.comes = null; continue; }
             tell("comes " + Brain.base(m.getImageSet()));
@@ -362,7 +361,7 @@ public final class Cookie {
         }
         if (Brain.actNow(v, "Want")) tell("chases " + Brain.base(v.getImageSet()));
     }
-    private static int floor(Mascot m) { Rectangle a = area(m); return a.y + a.height; }
+    static int floor(Mascot m) { Rectangle a = area(m); return a.y + a.height; }
     private static Piece mine(Mascot m) { synchronized (all) { for (Piece p : all) if (p.victim == m && p.owner == null && !p.stake) return p; } return null; }
     /** Where her cookie is; null: it is gone, or somebody has it. */
     public static Point wanted(Mascot m) { Piece p = mine(m); return p == null ? null : new Point((int) p.x, (int) p.y); }
@@ -437,7 +436,7 @@ public final class Cookie {
         if (!Brain.actNow(m, "Snack")) { p.to = p.comes = null; p.victim = victim; return false; }
         if (!hers) Diary.count("cookie");
         if (hers) Bank.theft(m, -1); else if (victim != null) Bank.moves(null, m, 1);
-        Brain.Life l = Brain.life(m); l.mood = Math.min(100, l.mood + 5); if (victim == null || hers) l.affinity = Math.min(100, l.affinity + 0.5);
+        Mood.feel(m, "cookie");
         tell("catches " + Brain.base(m.getImageSet()));
         Brain.later(260, () -> Brain.sayCategory(m, hers ? "cookie.catch" : victim != null ? "cookie.intercept" : "cookie.nice", true));
         if (!hers && victim != null) protest(p, victim, m, 1500);
@@ -546,7 +545,7 @@ public final class Cookie {
         final Piece p = mine(m);
         if (p == null || !p.held) return false;
         flyTo(p, m, true);
-        Brain.later(0, () -> { if (!Brain.actNow(m, "Snack")) { p.comes = p.to = null; return; } Brain.Life l = Brain.life(m); l.mood = Math.min(100, l.mood + 4); Brain.sayCategory(m, "cookie.regain", true); });
+        Brain.later(0, () -> { if (!Brain.actNow(m, "Snack")) { p.comes = p.to = null; return; } Mood.feel(m, "shares"); Brain.sayCategory(m, "cookie.regain", true); });
         tell("regained " + Brain.base(m.getImageSet()));
         return true;
     }
@@ -596,13 +595,13 @@ public final class Cookie {
             if (was == null) Bank.theft(m, -1); else { Bank.theft(m, -1); Bank.moves(was, null, 1); }         // (out of other hands: that one had it from the user)
             tell("picks up");
             Brain.later(200, () -> Brain.sayCategory(m, was != null ? "cookie.retake" : way == 1 ? "cookie.mypick" : "cookie.back", true));
-            if (was != null) { Brain.Life l = Brain.life(was); l.mood = Math.max(0, l.mood - 3); Brain.later(1500, () -> Brain.inTurn(was, 14, () -> Brain.sayCategory(was, "cookie.jealous", true))); }
+            if (was != null) { Mood.feel(was, "stolen"); Brain.later(1500, () -> Brain.inTurn(was, 14, () -> Brain.sayCategory(was, "cookie.jealous", true))); }
         } else if (hers != null) {                                         // somebody else has been quicker
             tell("finds " + Brain.base(m.getImageSet())); Bank.moves(null, m, 1);
             Brain.later(100, () -> Brain.sayCategory(m, "cookie.find", true));
             protest(p, hers, m, 900);
         } else if (was != null) {
-            Brain.Life l = Brain.life(was); l.mood = Math.max(0, l.mood - 6);
+            Mood.feel(was, "stolen");
             Brain.sayCategory(m, "cookie.rob", true);
             Brain.later(600, () -> Brain.inTurn(was, 14, () -> Brain.sayCategory(was, "cookie.robbed", true)));
             tell("robbed"); Bank.moves(was, m, 1);
@@ -636,7 +635,7 @@ public final class Cookie {
         if (++p.bites < of) return true;
         synchronized (all) { all.remove(p); java.util.ArrayDeque<Long> d = eaten.get(m); if (d == null) eaten.put(m, d = new java.util.ArrayDeque<Long>()); d.addLast(System.currentTimeMillis()); }
         hide(p, true);
-        Brain.Life l = Brain.life(m); l.mood = Math.min(100, l.mood + 4);
+        Mood.feel(m, "shares");
         tell("eaten " + Brain.base(m.getImageSet()));
         if (full(m)) Brain.later(300, () -> Brain.sayCategory(m, "cookie.full", true));
         else if (!Brain.quiet() && Brain.rnd.nextDouble() < 0.6) Brain.later(300, () -> Brain.aside(m, "cookie.yum"));
@@ -672,8 +671,7 @@ public final class Cookie {
         if (was == null) { p.near = 0; p.taken = System.currentTimeMillis(); p.eyed = false; return; }
         if (p.victim != null && p.victim != was) p.victim = null;
         p.victim = was; p.taken = System.currentTimeMillis(); p.near = 0;
-        Brain.touch(Brain.life(was));
-        Brain.life(was).mood = Math.max(0, Brain.life(was).mood - 4);
+        Mood.feel(was, "stolen");
         tell("stolen " + Brain.base(was.getImageSet())); Bank.theft(was, 1);
         Brain.later(20, () -> chase(p, p.taken));                                                  // at once, before she thinks of something else
         Brain.later(60, () -> Brain.sayCategory(was, "cookie.stolen", true));

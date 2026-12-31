@@ -138,7 +138,7 @@ public final class Hide {
         return k * (top(m) < 60 ? p.side == TOP ? 11 + 8 * w : 24 + 12 * w : p.side == TOP ? 36 + 22 * w : 20 + 13 * w) - (1 - k) * 4;
     }
     /** Seen: she comes out and falls down. */
-    private static void found(final Mascot m, String how) { tell("found " + m.getImageSet() + " " + how); end(m, true); if (!"window".equals(how)) { AudioOut.playWavBytes("found", AudioOut.chimeWav()); Diary.count("hide"); } Brain.later(150, () -> Brain.sayCategory(m, "hide.found", true)); }
+    private static void found(final Mascot m, String how) { tell("found " + m.getImageSet() + " " + how); end(m, true); if (!"window".equals(how)) { AudioOut.play(AudioOut.PLAY, "found", AudioOut.chimeWav()); Diary.count("hide"); Mood.feel(m, "found"); } Brain.later(150, () -> Brain.sayCategory(m, "hide.found", true)); }
     private static boolean end(final Mascot m, boolean falls) { synchronized (spots) { spots.remove(m); } if (falls) Brain.later(0, () -> Brain.actNow(m, "Fall")); return false; }
     /** The left button went down on her: true when that was it, then it is nothing else. */
     public static boolean click(Mascot m) { if (Games.click(m)) return true; Spot p = of(m); if (p == null) return false; if (p.phase == UP || p.phase == OUT) found(m, "click"); return true; }

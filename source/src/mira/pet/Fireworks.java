@@ -3,6 +3,7 @@ package mira.pet;
 import mira.engine.NativeFactory;
 import mira.engine.image.TranslucentWindow;
 import mira.engine.win.SmoothWindow;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,6 +98,8 @@ final class Fireworks {
     /** For the tests: what can be seen in this frame, {picture, width, height, x, y, alpha}; how many went off; how long a frame took, in all and at most. */
     static volatile List<Object[]> seen = new ArrayList<Object[]>(); static volatile int bursts = 0; static volatile long spent = 0, frames = 0, worst = 0;
     static volatile long seed = 0;
+    /** Where the last one is. */
+    static volatile Point spot = null;
 
     static boolean on() { Thread t = thread; return t != null && t.isAlive(); }
     /** Over this part of the desktop for so long; {@code big}: a thick one, with an ending. */
@@ -110,15 +113,15 @@ final class Fireworks {
     private static void loop() {
         List<Shot> shots = new ArrayList<Shot>(); List<Pane> free = new ArrayList<Pane>(), all = new ArrayList<Pane>(); Random r = seed == 0 ? new Random() : new Random(seed); bursts = 0; spent = frames = worst = 0;
         try {
-            long begun = System.currentTimeMillis(), next = begun, due = begun; int count = 0, side = r.nextInt(3);
+            long begun = System.currentTimeMillis(), next = begun, due = begun; int count = 0, side = r.nextInt(3); long told = 0; final Object show = new Object(); spot = null;
             while (!stop) {
-                long now = System.currentTimeMillis(), left = until - now;
+                long now = System.currentTimeMillis(), left = until - now; if (now - told > 180) { told = now; Brain.later(0, () -> Notice.fireworks(show)); }
                 if (left > 900 && now >= next && shots.size() < (grand ? 8 : 5)) {
                     boolean end = grand && left < 5200; Rectangle a = sky; double k = Math.max(0.75, Math.min(2.2, a.height / 864.0));
                     int kind = count == 0 || end && count % 4 == 0 ? HEART : new int[]{BALL, BALL, RING, WILLOW, BALL, HEART, WILLOW, RING}[r.nextInt(8)], h = count == 0 ? 0 : kind == WILLOW ? 3 : kind == HEART ? r.nextInt(2) : r.nextInt(HUES.length), h2 = (h + 1 + r.nextInt(HUES.length - 1)) % HUES.length;
                     double radius = k * (count == 0 ? 165 : 112 + 62 * r.nextDouble()); side = (side + 1 + r.nextInt(2)) % 3; double fx = count == 0 ? 0.5 : (side + 0.5) / 3 + (r.nextDouble() - 0.5) * 0.26;
                     int edge = (int) (radius * 1.05), x = a.x + Math.max(edge, Math.min(a.width - edge, (int) (a.width * fx))), top = a.y + Math.max((int) (radius * 0.95), (int) (a.height * (0.17 + 0.25 * r.nextDouble())));
-                    shots.add(new Shot(a, kind, HUES[h], HUES[h2], radius, x, top, now)); count++;
+                    shots.add(new Shot(a, kind, HUES[h], HUES[h2], radius, x, top, now)); count++; spot = new Point(x, top);
                     next = now + (end ? 190 + r.nextInt(180) : grand ? 420 + r.nextInt(620) : 700 + r.nextInt(800));
                 }
                 if (left <= 0 && shots.isEmpty()) break;
@@ -146,9 +149,9 @@ final class Fireworks {
     private static final Object[] KEYS = {new Object(), new Object(), new Object(), new Object(), new Object()}; private static int turn = 0;
     private static final byte[][] made = new byte[4][];
     private static void boom(double k, Random r) {
-        if (Hush.silent()) return;
+        if (!AudioOut.on(AudioOut.FIREWORKS)) return;
         final int i = r.nextInt(made.length); final Object key = KEYS[turn++ % KEYS.length];
-        Brain.later(90, () -> { try { if (made[i] == null) made[i] = sound(i); AudioOut.playWavBytes(key, made[i]); } catch (Throwable t) { log.log(Level.FINE, "boom", t); } });
+        Brain.later(90, () -> { try { if (made[i] == null) made[i] = sound(i); AudioOut.play(AudioOut.FIREWORKS, key, made[i]); } catch (Throwable t) { log.log(Level.FINE, "boom", t); } });
     }
     /** A dull thud and a little crackling after it. */
     static byte[] sound(int which) {

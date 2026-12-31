@@ -37,6 +37,9 @@ public final class Brain {
         public long sulkUntil = 0, lastTouch = System.currentTimeMillis();
         final Deque<Long> throwsAt = new ArrayDeque<Long>();
         String lastBehavior = "";
+        /** How often she has had something lately (Mood), and when she does something of her own next. */
+        final Map<String, double[]> had = new java.util.HashMap<String, double[]>();
+        long idea = 0;
         /** Counts what the user asked it to do: only the last wish is still followed up. */
         volatile int order = 0;
         /** While a reaction to a poke or a pat is on screen, another click is another poke, not "be quiet". */
@@ -95,7 +98,7 @@ public final class Brain {
             Life l = lives.get(m);
             if (l == null) {
                 l = new Life();
-                l.affinity = savedAffinity(m.getImageSet());
+                l.affinity = savedAffinity(m.getImageSet()); Mood.load(base(m.getImageSet()), l);
                 lives.put(m, l);
             }
             return l;
@@ -260,10 +263,10 @@ public final class Brain {
         tickNo++;
         long now = System.currentTimeMillis();
         if (tickNo % 3 == 1) { try { Perf.sample(); } catch (Throwable t) { } }
+        tidy(now);
         if (Hush.look()) return;                                                   // the screen is locked: they rest
         Acts.tick();
         boolean lifeOn = Cfg.on("Life");
-        double boredomPerSec = 100.0 / Math.max(1, Cfg.d("LonelyMinutes") * 60);
         Point cursor = null;
         try { PointerInfo pi = MouseInfo.getPointerInfo(); if (pi != null) cursor = pi.getLocation(); } catch (Throwable t) { }
         List<Mascot> all = mascots();
@@ -275,11 +278,9 @@ public final class Brain {
                     l.lastBehavior = b;
                 }
                 if (b.endsWith("Blush") || Petting.isDown(m)) onPetted(m);       // still being rubbed (each press already counted as a pat)
-                if (m.isDragging()) touch(l);
+                if (m.isDragging()) l.lastTouch = now;
                 if (!lifeOn) continue;
-                l.boredom = Math.min(100, l.boredom + boredomPerSec);
-                double target = 55 + (l.affinity - 50) * 0.3;
-                l.mood += (target - l.mood) * 0.004;
+                Mood.tick(m, l, now, all);
                 if (l.sulking() && cursor != null) avoidCursor(m, cursor);
                 if (Focus.on()) l.boredom = Math.min(l.boredom, 30);
                 if (l.boredom >= 100 && !l.sulking() && !m.isDragging() && !Extras.isBusy(m)) lonely(m, l, all);
@@ -292,7 +293,21 @@ public final class Brain {
         try { Hide.tick(); } catch (Throwable t) { log.log(Level.FINE, "hide", t); }
         try { Diary.tick(now); } catch (Throwable t) { log.log(Level.FINE, "diary", t); }
         try { Cinema.tick(now); } catch (Throwable t) { log.log(Level.FINE, "cinema", t); }
+        try { Day.tick(all); } catch (Throwable t) { log.log(Level.FINE, "day", t); }
         try { Focus.tick(now); } catch (Throwable t) { log.log(Level.FINE, "focus", t); }
+    }
+
+    private static long tidied = 0; private static int again = 0;
+    /**
+     * Gives back what is no longer used. Java would rather take more from Windows than look for it; it takes some 40 ms, so only while nothing moves.
+     * It hands the memory back in four rounds (0, 10, 40, 100 %).
+     */
+    private static void tidy(long now) {
+        Runtime r = Runtime.getRuntime(); long all = r.totalMemory() >> 20;
+        if (again == 0 && (all < 72 || now - tidied < 90000) || now - tidied < 3000) return;
+        if (Fireworks.on() || Games.on() || Toys.any() && !Focus.on()) return;
+        for (Mascot m : mascots()) { String b = behaviorName(m); if (m.isDragging() || !(b.startsWith("Sit") || b.equals("LieDown") || b.equals("StandUp") || b.equals("Doze") || b.equals("Quiet") || Cinema.on())) return; }
+        again = again == 0 ? 3 : again - 1; tidied = now; System.gc();
     }
 
     // ------------------------------------------------------------ inside a window that fills the screen
@@ -327,12 +342,11 @@ public final class Brain {
         for (Mascot m : all) {
             Life l = life(m);
             String k = "Affinity." + base(m.getImageSet()), v = String.valueOf(Math.round(l.affinity));
-            if (!v.equals(Cfg.get(k))) { Cfg.set(k, v); ch = true; }
+            if (!v.equals(Cfg.get(k)) || tickNo % 600 == 0) { Cfg.set(k, v); ch = true; } Mood.save(base(m.getImageSet()), l);
         }
         if (ch) Cfg.store();
     }
 
-    static void touch(Life l) { l.boredom = 0; l.lastTouch = System.currentTimeMillis(); }
 
     private static final Map<Mascot, Long> lastAvoid = new WeakHashMap<Mascot, Long>();
 
@@ -360,7 +374,7 @@ public final class Brain {
     public static void onMousePressed(Mascot m) {
         try {
             Life l = life(m);
-            touch(l);
+            l.lastTouch = System.currentTimeMillis();
             long now = System.currentTimeMillis();
             boolean head = Petting.isDown(m) || behaviorName(m).endsWith("Blush");
             Point c = cursorNow();
@@ -481,17 +495,16 @@ public final class Brain {
 
     static void onPoke(final Mascot m) {
         final Life l = life(m);
-        touch(l);
         final long now = System.currentTimeMillis();
         int n = countPokes(m, now, false);
         final int level = n >= 5 ? 3 : n >= 3 ? 2 : 1;
         final boolean grumpy = l.sulking();
         if (level == 3) {
             synchronized (pokes) { pokes.remove(m); }
-            l.mood = Math.max(0, l.mood - 6);
+            Mood.feel(m, "annoyed");
             l.sulkUntil = Math.max(l.sulkUntil, now + 25000);
-        } else if (level == 2) l.mood = Math.max(0, l.mood - 2);
-        else if (!grumpy) { l.mood = Math.min(100, l.mood + 1.5); l.affinity = Math.min(100, l.affinity + 0.3); }
+        } else if (level == 2) Mood.feel(m, "clicks");
+        else if (!grumpy) Mood.feel(m, "click");
         l.pokeUntil = now + 6000;
         lastPokeLevel = level;
         if (level == 3) {
@@ -547,7 +560,7 @@ public final class Brain {
         try {
             synchronized (clickedAt) {
                 Long t = clickedAt.get(m);
-                if (t != null && System.currentTimeMillis() - t < 300) { touch(life(m)); return; }     // a click, not a throw
+                if (t != null && System.currentTimeMillis() - t < 300) return;     // a click, not a throw
             }
             PutDown.begin(m);
         } catch (Throwable t) { }
@@ -556,17 +569,15 @@ public final class Brain {
     public static void onUserThrow(Mascot m) {
         try {
             Life l = life(m);
-            touch(l);
             long now = System.currentTimeMillis();
-            l.mood = Math.max(0, l.mood - 8);
-            l.affinity = Math.max(0, l.affinity - 1.5);
+            Mood.feel(m, "thrown");
             l.throwsAt.addLast(now);
             long win = Cfg.i("SulkWindowSeconds") * 1000L;
             while (!l.throwsAt.isEmpty() && now - l.throwsAt.peekFirst() > win) l.throwsAt.removeFirst();
             if (Cfg.on("Life") && l.throwsAt.size() >= Math.max(1, Cfg.i("SulkThrows"))) {
                 l.throwsAt.clear();
                 l.sulkUntil = now + Cfg.i("SulkSeconds") * 1000L;
-                l.mood = Math.max(0, l.mood - 15);
+                Mood.feel(m, "sulks");
                 aside(m, "sulk");
             } else if (rnd.nextDouble() < 0.4) {
                 aside(m, "thrown");
@@ -577,12 +588,10 @@ public final class Brain {
     public static void onPetted(Mascot m) {
         try {
             Life l = life(m);
-            touch(l);
             long now = System.currentTimeMillis();
             if (now - l.lastPat < 2500) return;              // one long rub counts again every 2.5 s
             l.lastPat = now; Diary.count("pat");
-            l.mood = Math.min(100, l.mood + 6);
-            l.affinity = Math.min(100, l.affinity + 1);
+            Mood.feel(m, "pat");
             if (l.sulking()) l.sulkUntil -= 20000;
             l.pokeUntil = now + 6000;
         } catch (Throwable t) { }
@@ -614,20 +623,13 @@ public final class Brain {
             }
             if (m == null || name == null || !Cfg.on("Life") || Focus.on()) return f;
             Life l = life(m);
-            if (l.sulking()) {
-                if (name.equals("ChaseMouse") || name.equals("SitAndFaceMouse") || name.equals("AskForHugs") || name.startsWith("Hug")) return 0.05;
-            }
-            if (name.equals("SitAndFaceMouse")) f *= 0.5 + l.affinity / 50.0;
-            if (name.equals("HeartHeartHeart") || name.equals("Wink") || name.equals("MagicTrick")) f *= l.mood > 70 ? 1.6 : (l.mood < 35 ? 0.4 : 1.0);
-            if (name.equals("LieDown") || name.equals("SitDown") || name.equals("SitWhileDanglingLegs")) f *= l.mood < 35 ? 1.6 : 1.0;
-            if (name.startsWith("Run") || name.startsWith("Climb") || name.startsWith("Jump")) f *= 1.0 + l.boredom / 250.0;
-            return f;
+            return f * Mood.weight(name, l) * Day.weight(name);
         } catch (Throwable t) { return 1.0; }
     }
 
     /** From the menu: everybody dances. */
     static void danceAll() { for (Mascot m : mascots()) dance(m); }
-    static boolean dance(Mascot m) { return go(m, "Dance") || go(m, "HeartHeartHeart", "Wink", "MagicTrick"); }
+    static boolean dance(Mascot m) { Mood.feel(m, "dance"); return go(m, "Dance") || go(m, "HeartHeartHeart", "Wink", "MagicTrick"); }
 
     /** Does anybody dance? */
     static boolean dancing() { for (Mascot m : mascots()) if (behaviorName(m).equals("Dance")) return true; return false; }
@@ -648,7 +650,7 @@ public final class Brain {
         int n = 0;
         long wait = 0;
         for (final Mascot m : free) {
-            if (n == 0) { mira.engine.action.Dance.beats(m, beats); if (!act(m, "Dance")) return 0; }
+            if (n == 0) { mira.engine.action.Dance.beats(m, beats); if (!act(m, "Dance")) return 0; Mood.feel(m, "dance"); }
             else if (rnd.nextDouble() < 0.88) later(wait, () -> { if (Music.playing && onFloor(m)) { mira.engine.action.Dance.beats(m, beats); act(m, "Dance"); } });
             n++;
             wait += 500 + rnd.nextInt(1500);

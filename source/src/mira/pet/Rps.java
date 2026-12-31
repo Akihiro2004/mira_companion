@@ -75,7 +75,7 @@ final class Rps {
 
     // ------------------------------------------------------------ the two of them
 
-    private static void feel(Mascot m, double mood, double affinity) { Brain.Life l = Brain.life(m); l.mood = Math.max(0, Math.min(100, l.mood + mood)); l.affinity = Math.max(0, Math.min(100, l.affinity + affinity)); l.boredom = 0; }
+    private static void feel(Mascot m, double mood, double affinity) { Mood.feel(m, mood >= 5 ? "won" : mood < 0 ? "stolen" : "lost"); }
     /** Until she has finished talking, at least a moment. */
     private static void hush(Mascot m, long most) throws Roles.Over, InterruptedException {
         long end = System.currentTimeMillis() + most;

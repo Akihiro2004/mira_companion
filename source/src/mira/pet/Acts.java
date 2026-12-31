@@ -13,7 +13,7 @@ public final class Acts {
     private Acts() {}
     private static final Logger log = Logger.getLogger(Acts.class.getName());
     /** The clips, in the order in which they stand in actions.xml ("Clips"), and how many steps one round takes. */
-    static final int STAND = 0, WALK = 1, RUN = 2, DASH = 3, SIT = 4, LOOK_UP = 5, LIE = 6, ASLEEP = 7, PICK = 8, HOLD = 9, CARRY = 10, RAISE = 11, HOP = 12, SWING = 13, PALM = 14, SHUT = 15, CHEER = 16, TEASE = 17, TRIP = 18, HUG = 19, HEART = 20, WINK = 21, FALL = 22, PULL = 23;
+    static final int STAND = 0, WALK = 1, RUN = 2, DASH = 3, SIT = 4, LOOK_UP = 5, LIE = 6, ASLEEP = 7, PICK = 8, HOLD = 9, CARRY = 10, RAISE = 11, HOP = 12, SWING = 13, PALM = 14, SHUT = 15, CHEER = 16, TEASE = 17, TRIP = 18, HUG = 19, HEART = 20, WINK = 21, FALL = 22, PULL = 23, BITE = 24, CHEW = 25, SWAY_IN = 26, SWAY = 27, BOP_IN = 28, BOP = 29, SPIN = 30, YAWN = 31;
     /** How far one step of these clips carries her when the feet do not slide. */
     static final double WALKS = 2, RUNS = 6, DASHES = 8;
     static final int WALK_N = 28, RUN_N = 20, DASH_N = 16;
@@ -21,9 +21,13 @@ public final class Acts {
     public abstract static class Part {
         /** What she shows; frame -1: the clip runs by itself. */
         public int clip = STAND, frame = -1;
+        /** She looks up at something while she does it. */
+        volatile boolean eyes;
         private double feet = 0;
         /** Every 40 ms, with the lock of the engine. False: she is done. */
         abstract boolean step(Mascot m, long now);
+        /** How hard it is to stop with it (Notice). */
+        double holds() { return Notice.NOT_NOW; }
         /** What may be drawn of her; null: all. Asked for every picture. */
         Hide.View view(long now) { return null; }
         /** It ended before it was done: she was picked up, or has something else to do. */
@@ -66,6 +70,7 @@ public final class Acts {
         if (parts.isEmpty()) return null; Part p = parts.get(m); if (p == null) return null;
         String b = Brain.behaviorName(m); return b.equals("Play") || b.equals("Quiet") ? p.view(System.currentTimeMillis()) : null;
     }
+    static boolean eyes(Mascot m) { if (parts.isEmpty()) return false; Part p = parts.get(m); return p != null && p.eyes && plays(m); }
     static double ease(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
     static Point at(Mascot m, double x, double y) { Point p = new Point((int) Math.round(x), (int) Math.round(y)); m.setAnchor(p); return p; }
 }

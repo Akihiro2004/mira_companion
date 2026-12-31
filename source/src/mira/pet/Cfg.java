@@ -21,7 +21,7 @@ public final class Cfg {
         put("PokeReact", "true", "PetHearts", "true", "Cookies", "true", "CookieBank", "true", "Diary", "true", "Replay", "true", "Rps", "true");
         put("ToySounds", "true", "ToysAlone", "true", "BestBall", "0", "BestBalloon", "0", "BestCatch", "0", "BestSneak", "0", "BestStars", "0");
         put("SitInWindows", "true", "SitOnUi", "true", "MusicDance", "true", "Lonely", "true", "LockRest", "true", "HideFullscreen", "true");
-        put("RemindSound", "true", "FocusAlways", "false", "FocusSight", "true", "UpdateCheck", "true", "UpdateSkip", "", "Autostart", "false");
+        put("SnackSounds", "true", "FireworkSounds", "true", "RemindSound", "true", "FocusAlways", "false", "FocusSight", "true", "UpdateCheck", "true", "UpdateSkip", "", "TimeOfDay", "true", "Weather", "true", "Wishes", "true", "WeatherCity", "", "Met", "", "NewYear", "", "Autostart", "false");
     }
     private static void put(String... kv) { for (int i = 0; i < kv.length; i += 2) DEFAULTS.put(kv[i], kv[i + 1]); }
 
@@ -30,7 +30,7 @@ public final class Cfg {
 
     /** Writes what is missing, so that everybody who reads them finds a value. */
     public static void ensureDefaults() {
-        props().keySet().removeIf(k -> String.valueOf(k).startsWith(PREFIX) && !String.valueOf(k).startsWith(PREFIX + "Affinity.") && !DEFAULTS.containsKey(String.valueOf(k).substring(PREFIX.length())));
+        props().keySet().removeIf(k -> String.valueOf(k).startsWith(PREFIX) && !String.valueOf(k).startsWith(PREFIX + "Affinity.") && !String.valueOf(k).startsWith(PREFIX + "Mood.") && !DEFAULTS.containsKey(String.valueOf(k).substring(PREFIX.length())));
         for (Map.Entry<String, String> e : DEFAULTS.entrySet()) props().putIfAbsent(prop(e.getKey()), e.getValue());
     }
 

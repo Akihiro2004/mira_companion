@@ -60,7 +60,7 @@ final class Lonely {
             d.begin(0);
             Roles.pause(11000);
             d.end(); Roles.pause(d.left());
-            Brain.Life l = Brain.life(a); l.mood = Math.min(100, l.mood + 6); l.boredom = 0;
+            Mood.feel(a, "alone dance");
             Brain.later(150, () -> Brain.actSoon(a, 4, "HeartHeartHeart", "Wink"));
             last = System.currentTimeMillis(); tell("done");
         });

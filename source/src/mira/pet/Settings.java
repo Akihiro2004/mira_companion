@@ -108,6 +108,8 @@ final class Settings {
 
         buildEnginePage();
         buildLifePage();
+        buildDayPage();
+        buildSoundPage();
         buildRemindPage();
         side.add(Box.createVerticalGlue());
 
@@ -141,12 +143,13 @@ final class Settings {
     private static final int SIDE_WIDE = 196;
 
     void save() {
-        boolean images = false, engine = false;
+        boolean images = false, engine = false; String city = Cfg.get("WeatherCity");
         for (Map.Entry<String, Supplier<String>> e : values.entrySet()) {
             String k = e.getKey(), v = e.getValue().get();
             if (k.startsWith("@") && !v.equals(Cfg.get(k))) { engine = true; images |= k.equals("@Scaling"); }
             Cfg.set(k, v);
         }
+        if (!city.equals(Cfg.get("WeatherCity"))) Weather.again();
         Cfg.store(); Gate.autostart(Cfg.on("Autostart"));
         if (engine) mira.engine.Extras.engineSettingsChanged(images);
         d.dispose();
@@ -451,7 +454,7 @@ final class Settings {
         toggle(i, "PetHearts", "Hearts while you pat her", null);
         toggle(i, "Cookies", "Cookies", "Feed her by hand, or steal the cookie back");
         toggle(i, "CookieBank", "Cookie savings", "Counts the cookies you win from each other");
-        toggle(i, "ToySounds", "Toy and game sounds", null);
+        toggle(i, "Wishes", "Wishes", "Now and then a small bubble shows what she would like. She is happiest when she gets it");
         toggle(i, "ToysAlone", "Plays with toys on her own", "Now and then she picks up a toy that lies around");
         toggle(i, "Diary", "Diary", "Pats, cookies, toys and wins of the day. It stays on this PC");
         toggle(i, "Replay", "Keep the last 10 seconds", "So you can save what she just did as a GIF. Only Mira is in it, never your desktop");
@@ -467,6 +470,30 @@ final class Settings {
         number(s, "SulkThrows", "Throws until she sulks", "Then she avoids the mouse for a while", 1, 50, 1);
         number(s, "SulkWindowSeconds", "Within this many seconds", null, 10, 3600, 10);
         number(s, "SulkSeconds", "Seconds she stays angry", "Pats cheer her up sooner", 5, 3600, 5);
+    }
+
+    private void buildDayPage() {
+        JPanel p = page("Day & weather", "Day & weather", "What time it is and what it is like outside, and what she makes of it.");
+        Card a = new Card(p, null);
+        toggle(a, "TimeOfDay", "Knows what time it is", "Lively by day, sleepy at night. She says good morning and reminds you of a break");
+        Card w = new Card(p, "Outside");
+        toggle(w, "Weather", "Knows the weather", "An umbrella when it rains, snowflakes when it snows. She asks open-meteo.com about your city every 45 minutes, nothing else is sent");
+        final JTextField city = Light.field(new JTextField(Cfg.get("WeatherCity"), 16)); city.setFont(ui(Font.PLAIN, 13));
+        reg("WeatherCity", () -> city.getText().trim(), () -> city.setText(""));
+        w.add("City", "Leave it empty and she goes by the region set in Windows", city);
+        final JLabel now = new JLabel(Weather.words()); now.setFont(ui(Font.PLAIN, 13)); now.setForeground(MUTED); now.setBorder(Skin.pad(6, 2, 6, 2)); w.full(now);
+        final Runnable again = () -> SwingUtilities.invokeLater(() -> now.setText(Weather.words())); Weather.watcher = again;
+        d.addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosed(java.awt.event.WindowEvent e) { if (Weather.watcher == again) Weather.watcher = null; } });
+    }
+
+    private void buildSoundPage() {
+        JPanel p = page("Sound", "Sound", "Which sounds you want to hear.");
+        toggle(new Card(p, null), "@Sounds", "All sounds", "Turn this off and she is completely silent");
+        Card a = new Card(p, "One by one");
+        toggle(a, AudioOut.PLAY, "Toys and games", "Bouncing, popping, clapping");
+        toggle(a, AudioOut.SNACKS, "Snacks", "Small bites and sips");
+        toggle(a, AudioOut.FIREWORKS, "Fireworks", null);
+        toggle(a, AudioOut.BELL, "Reminder bell", "Rings before a reminder and when focus time is over");
     }
 
     static final String REMIND = "Reminders";
@@ -485,8 +512,6 @@ final class Settings {
         a.add("A card pops up when it is time", null, new Skin.Pill("Add reminder", true, add));
         Card k = new Card(p, "Coming up");
         k.full(new Kept());
-        Card s = new Card(p, null);
-        toggle(s, "RemindSound", "Ring a small bell first", null);
     }
     private static JSpinner sized(JSpinner s, int w) { s.setPreferredSize(Skin.size(w, 30)); s.setFont(ui(Font.PLAIN, 13)); return s; }
 
@@ -524,7 +549,6 @@ final class Settings {
         number(a, "@Scaling", "Size", "She comes back in the new size after you save", 0.5, 4, 0.1);
         segmented(a, "@ActivityLevel", "Liveliness", "How often she thinks of something new to do", new String[]{"Calm", "Normal", "Lively"}, new String[]{"calm", "normal", "active"});
         toggle(a, "Smooth", "Smooth movement", "As smooth as your screen allows, a little less on battery");
-        toggle(a, "@Sounds", "Sounds", null);
         Card b = new Card(p, "On the desktop");
         toggle(b, "HideFullscreen", "Hides during full-screen videos", "She slips off the screen and peeks back in when you are done. Games and slideshows too");
         toggle(b, "@Throwing", "Carries windows away", "Now and then she grabs a window and throws it. The tray menu brings it back");

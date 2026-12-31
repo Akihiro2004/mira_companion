@@ -80,7 +80,7 @@ final class Photo {
             BufferedImage im = compose(cast, s);
             File out = file();
             ImageIO.write(im, "png", out);
-            last = out; Diary.count("photo");
+            last = out; Diary.count("photo"); for (Mascot o : cast.keySet()) Mood.feel(o, "photo");
             tell("taken " + im.getWidth() + "x" + im.getHeight());
             if (!noCards) done(im, out, first);
             Brain.sayCategory(first, "photo.done", true);

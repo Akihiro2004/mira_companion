@@ -57,6 +57,7 @@ abstract class Playing extends Mover {
 
     static final long KEEN = 40000;
     static boolean fresh(Toys.Toy t, long now) { return now - t.touched < KEEN; }
+    @Override double holds() { return up() ? Notice.NOT_NOW : user() ? .55 : .3; }
     boolean user() { return now - t.touched < 15000; }
     /** The user has just left it alone, and she has played enough on her own. */
     boolean enough() { return !fresh(t, now) && now > until; }
@@ -66,26 +67,26 @@ abstract class Playing extends Mover {
         for (Toys.Toy t : l) { Mascot b = t.by; if (b != null && !Acts.plays(b)) { Acts.Part p = Acts.of(b); if (p != null) { Acts.end(b, p); p.dropped(b); } synchronized (Toys.all) { if (t.by == b) falls(t, b); } } }
         if (Focus.on() || Cinema.on() || Games.on()) return;
         for (Mascot m : Brain.mascots()) {
-            Acts.Part does = Acts.plays(m) ? Acts.of(m) : null; if (does != null && !(does instanceof Playing) || Brain.left(m) || Cookie.dines(m) || Roles.of(m) != null || Hide.in(m)) continue;
+            Acts.Part does = Acts.plays(m) ? Acts.of(m) : null; double hold = Notice.hold(m); if (hold >= 1) continue;
             Rectangle a = Cookie.area(m); Toys.Toy best = null;
-            for (Toys.Toy t : l) if (!t.ghost && !t.leaves && t.by == null && t.a.intersects(a) && wants(t, now) && (best == null || t.touched > best.touched)) best = t;
-            if (does != null) { Playing p = (Playing) does; if (best == null || best == p.t || best.touched < p.t.touched + 700 || now - best.touched > 6000 || p.up()) continue; }                // a new toy is the better one
-            if (best == null || does == null && (now - best.touched < 9000 ? m.isDragging() || Petting.isOn(m) || Brain.protectedBehavior(Brain.behaviorName(m)) : !Brain.interruptible(m))) continue;
+            for (Toys.Toy t : l) if (!t.ghost && !t.leaves && t.by == null && t.a.intersects(a) && wants(t, now, m) && (best == null || t.touched > best.touched)) best = t;
+            if (does instanceof Playing) { Playing p = (Playing) does; if (best == null || best == p.t || best.touched < p.t.touched + 700 || now - best.touched > 6000 || p.up()) continue; }                // a new toy is the better one
+            if (best == null || hold > 0 && (now - best.touched > KEEN - 4000 || !Notice.drops(m, best instanceof Food ? "snack" : "toy", best, Notice.TOY))) continue;
             if (m.getAnchor().y < a.y + a.height - 2 && !Brain.onFloor(m)) { Brain.letGo(m); continue; }                  // down from the wall first
-            best.next = now + 100000 + Brain.rnd.nextInt(160000); Playing p = best instanceof Ball ? new WithBall((Ball) best, now) : best instanceof Balloon ? new WithBalloon((Balloon) best, now) : best instanceof Plane ? new WithPlane((Plane) best, now) : best instanceof Star ? new WithStar((Star) best, now) : new WithBubbles((Bottle) best, now);
-            if (Acts.start(m, "Play", p)) { Toys.tell("plays " + best.getClass().getSimpleName() + (p.alone ? " alone" : "")); Brain.touch(Brain.life(m)); if (!p.alone) Diary.count("toy"); }
+            best.next = now + 100000 + Brain.rnd.nextInt(160000); Playing p = best instanceof Food ? new WithFood((Food) best, now) : best instanceof Ball ? new WithBall((Ball) best, now) : best instanceof Balloon ? new WithBalloon((Balloon) best, now) : best instanceof Plane ? new WithPlane((Plane) best, now) : best instanceof Star ? new WithStar((Star) best, now) : new WithBubbles((Bottle) best, now);
+            if (Acts.start(m, "Play", p)) { Toys.tell("plays " + best.getClass().getSimpleName() + (p.alone ? " alone" : "")); if (!(best instanceof Food)) { if (p.alone || !Wish.got(m, Toys.name(best))) Mood.feel(m, p.alone ? "own toy" : "toy"); if (!p.alone) Diary.count("toy"); } }
         }
     }
-    private static boolean wants(Toys.Toy t, long now) {
-        if (now - t.born < 700) return false;
+    private static boolean wants(Toys.Toy t, long now, Mascot m) {
+        if (now - t.born < 700) return false; if (t instanceof Food) return Food.wants((Food) t, m, now);
         if (t instanceof Star) return t.held;
         if (t instanceof Bottle) return t.held || now - t.touched < 7000 || now - t.born < 7000;
         if (t.next == 0) t.next = now + 100000; 
-        return t.held || now - t.touched < KEEN - 4000 && now > t.enough || now > t.next && Cfg.on("ToysAlone") && !Brain.busy();                       // now and then she remembers it
+        return t.held || now - t.touched < KEEN - 4000 && now > t.enough || now > t.next - (long) (1500 * Brain.life(m).boredom) && Cfg.on("ToysAlone") && !Brain.busy();                       // now and then she remembers it
     }
     static void falls(Toys.Toy t, Mascot m) { Point p = m.getAnchor(); Toys.free(t, p.x, p.y - 66 * t.s, 0, 0); if (t instanceof Plane) ((Plane) t).flies = false; }
-    @Override void dropped(Mascot m) { synchronized (Toys.all) { if (t.by == m) falls(t, m); if (t instanceof Star) ((Star) t).by2 = null; t.enough = System.currentTimeMillis() + 2500; } }
-    boolean over(Mascot m) { t.enough = now + 30000; Toys.tell("enough"); return false; }
+    @Override void dropped(Mascot m) { synchronized (Toys.all) { if (t.by == m) falls(t, m); if (t instanceof Star) ((Star) t).by2 = null; t.enough = System.currentTimeMillis() + 2500; if (t.hers) t.leaves = true; } }
+    boolean over(Mascot m) { t.enough = now + 30000; if (t.hers) t.leaves = true; Toys.tell("enough"); return false; }
 
     @Override boolean act(Mascot m) {
         if (t.leaves || !Toys.all.contains(t)) { if (up()) { hopLook(true); return true; } return false; }
@@ -108,7 +109,7 @@ abstract class Playing extends Mover {
     /** Caught out of the air: into her hands before the chest. */
     void chest(Mascot m) { Toys.take(t, m, x + (m.isLookRight() ? 6.1 : -6.1) * s, y - 63.5 * s, 125); }
     /** Bends down for it: it lies a hand's breadth before her. */
-    boolean reach(Mascot m) { double side = m.isLookRight() ? 1 : -1; if (Math.abs(t.x - x) > 14 * s) side = t.x > x ? 1 : -1; if (!to(m, t.x - side * 6.1 * s, 9)) return false; m.setLookRight(side > 0); phase = PICKS; next(); return true; }
+    boolean reach(Mascot m) { double side = t.x > x ? 1 : -1; if (!to(m, t.x - side * 6.1 * s, 9)) return false; m.setLookRight(side > 0); phase = PICKS; next(); return true; }
     boolean picks(Mascot m) {
         int f = steps(); vx = 0;
         if (f < 3 && (t.held || t.by != null || Math.abs(t.x - x) > 32 * s || (floor - t.y) / s > 34)) { phase = FREE; next(); return true; }
@@ -181,28 +182,49 @@ final class WithBall extends Playing {
 }
 
 final class WithBalloon extends Playing {
-    final Balloon b; int was, wait; double aim;
-    WithBalloon(Balloon b, long now) { super(b, now); this.b = b; }
+    /** Until it comes down again. */
+    static final int NONE = 0, HOPS = 1, SWAYS = 2, BOPS = 3, SPINS = 4, WISHES = 5, CHEEKS = 6;
+    final Balloon b; int was, waits = NONE, last = NONE;
+    WithBalloon(Balloon b, long now) { super(b, now); this.b = b; until = now + 60000; }
+    @Override boolean act(Mascot m) { eyes = false; return super.act(m); }
     @Override boolean plays(Mascot m) {
-        if (b.held) { was = 0; watch(m); return true; }
+        eyes = !up() && b.vy > -250 * s && (floor - b.y) / s > 80;
+        if (b.held) { was = 0; waits = NONE; watch(m); return true; }
         double low = (floor - b.y) / s - Balloon.RY, dx = (b.x - x) / s, me = (floor - y) / s;
         if (was >= 8 && b.hits == 0) { was = 0; phase = CHEERS; next(); return true; } was = b.hits;
         boolean stop = enough(); if (stop && b.hits == 0 && low < 3) return over(m);
-        if (!stop && up() && Math.abs(dx) < 34 && low - me < 106 && low - me > 40 && b.vy > -60 * s) hit(m, 285);
-        if (up()) { hopLook(false); return true; }
-        if (stop) { face(m, b.x); show(Acts.STAND); return true; }
+        if (!stop && up() && Math.abs(dx) < 34 && low - me < 106 && low - me > 40 && b.vy > -60 * s) hit(m, Brain.rnd.nextInt(5) < 2 ? 520 : 330);
+        if (up()) { hopLook(waits == HOPS); return true; }
+        if (stop) { waits = NONE; face(m, b.x); show(Acts.STAND); return true; }
         if (low < 62) {                                                                              // lies on the floor or is too low for the hands: up with it
             if (Math.abs(dx) < 34 && Math.abs(dx) > 9) { m.setLookRight(dx > 0); vx = 0; int f = steps(); show(Acts.SWING, Math.min(11, f)); if (f == 4) hit(m, 400); if (f > 11) next(); return true; }
             next(); to(m, b.x - Math.signum(dx == 0 ? 1 : dx) * 22 * s, 9); return true;
         }
-        double T = Math.max(0, (low - 104) / 67), tx = b.x + b.vx * Math.min(.55, T); boolean there = Math.abs(tx - x) < 11 * s;
-        if (Math.abs(dx) < 26 && low < 122 && b.vy > 20 * s) { vx *= .4; hop(17); hopLook(false); return true; }
-        if (!there) { next(); to(m, tx, T < .9 ? 10 : T < 2 ? 6 : 3); return true; }
-        vx = 0; face(m, b.x); if (T < .7) show(Acts.RAISE, Math.min(5, (int) ((.7 - T) * 9))); else show(Acts.STAND); return true;
+        double T = Math.max(0, (low - 104) / 67), tx = b.x + b.vx * Math.min(.55, T); boolean there = Math.abs(tx - x) < (waits != NONE ? 26 : 11) * s;
+        if (Math.abs(dx) < 26 && low < 122 && b.vy > 20 * s) { waits = NONE; vx *= .4; hop(17); hopLook(false); return true; }
+        if (!there) { waits = NONE; next(); to(m, tx, T < .9 ? 10 : T < 2 ? 6 : 3); return true; }
+        vx = 0; if (T < .55) { waits = NONE; face(m, b.x); show(Acts.RAISE, Math.min(5, (int) ((.55 - T) * 11))); return true; }
+        if (waits == NONE) { if (T < .9) { face(m, b.x); show(Acts.STAND); return true; } face(m, b.x); choose(T); next(); Toys.tell("waits " + waits + " " + (int) (T * 100)); }
+        waits(steps(), T); return true;
+    }
+    /** Something that fits into the time it still needs, and not the same twice. */
+    private void choose(double T) {
+        int[] l = T > 2.05 ? new int[]{SPINS, BOPS, SWAYS, HOPS} : T > 1.5 ? new int[]{BOPS, SWAYS, HOPS, CHEEKS, WISHES} : new int[]{HOPS, WISHES, CHEEKS};
+        do waits = l[Brain.rnd.nextInt(l.length)]; while (waits == last); last = waits;
+    }
+    private void waits(int f, double T) {
+        switch (waits) {
+            case HOPS: show(Acts.HOLD); if (f % 9 == 3 && T > .8) { hop(7); hopLook(true); } break;                       // small jumps for joy
+            case SWAYS: if (f < 8) show(Acts.SWAY_IN, f); else show(Acts.SWAY, (f - 8) % 24); break;
+            case BOPS: eyes = false; if (f < 12) show(Acts.BOP_IN, f); else show(Acts.BOP, (f - 12) % 24); break;
+            case SPINS: eyes = false; if (f < 6) show(Acts.BOP_IN, f * 2); else show(Acts.SPIN, Math.min(47, (f - 6) * 5 / 4)); break;
+            case CHEEKS: show(Acts.SHUT); break;
+            default: show(Acts.HOLD);                                                                                   // hands before her chest: come down!
+        }
     }
     private void hit(Mascot m, double up) {
-        Point c = user() ? mouse() : null; double to = c != null ? Math.max(-90, Math.min(90, (c.x - b.x) / s * .5)) : (Brain.rnd.nextDouble() - .5) * 130; if (b.x < a.x + 160 * s) to = 70; if (b.x > a.x + a.width - 160 * s) to = -70;
-        b.tap(to * s - b.vx * .6, -(up + 45 * Brain.rnd.nextDouble()) * s, false);
+        waits = NONE; double to = (Brain.rnd.nextDouble() - .5) * 110; if (b.x < a.x + 160 * s) to = 70; if (b.x > a.x + a.width - 160 * s) to = -70;
+        b.tap(to * s - b.vx * .6, -(up + 45 * Brain.rnd.nextDouble()) * s);
     }
 }
 

@@ -48,7 +48,7 @@ public final class PutDown {
             if (!floor && behavior.equals("Thrown") && !m.getEnvironment().getWall().isOn(p) && ++w.steps < 100) return false;
             ways.remove(m);
             last = "gentle";
-            Brain.touch(Brain.life(m));
+            Mood.feel(m, "carried");
             if (floor && fell <= SOFT && behavior.equals("Thrown")) { m.setBehavior(Main.getInstance().getConfiguration(m.getImageSet()).buildBehavior("StandUp")); return true; }
         } catch (Throwable t) { ways.remove(m); log.log(Level.FINE, "put down", t); }
         return false;

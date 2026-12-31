@@ -70,7 +70,7 @@ final class Reminders {
     }
 
     private static void ring(final Item i) {
-        if (Cfg.on("RemindSound")) AudioOut.playWavBytes("reminder", AudioOut.chimeWav());
+        AudioOut.play(AudioOut.BELL, "reminder", AudioOut.chimeWav());
         Mascot m = Brain.greeter(); if (m != null) Brain.actSoon(m, 10, "ChaseMouse");
         final Toast[] c = {null};
         c[0] = Toast.card(i.what.isEmpty() ? "Time's up" : i.what, i.what.isEmpty() ? "You asked me to tell you." : "You asked me to remind you.", when(i.due), new String[]{"Got it", "In 5 minutes"}, k -> {

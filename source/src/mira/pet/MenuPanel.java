@@ -48,7 +48,7 @@ final class MenuPanel extends Skin.Card {
         if (Focus.on()) { foot = clear(new BorderLayout()); foot.add(new Skin.Pill(Menus.MAIN, true, () -> { close.run(); Focus.stop(m); })); }
         else for (final JMenuItem i : new JMenuItem[]{come, pause, bye}) foot.add(new Skin.Pill(i.getText(), false, () -> { close.run(); i.doClick(0); }));
         JPanel home = clear(new BorderLayout(0, Skin.px(10)));
-        if (Games.on() || Toys.any()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(Games.on() ? new Skin.Pill("Stop the game", false, () -> { close.run(); Games.stop(); }) : new Skin.Pill(Toys.CLEAR, false, () -> { close.run(); Toys.away(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
+        if (Games.on() || Toys.any()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(Games.on() ? new Skin.Pill("Stop the game", false, () -> { close.run(); Games.stop(); }) : new Skin.Pill(Food.only() ? Ui.SNACKS_AWAY : Toys.CLEAR, false, () -> { close.run(); Toys.away(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
         if (Cookie.littered() && !Focus.on()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(new Skin.Pill(Cookie.CLEAR, false, () -> { close.run(); Cookie.away(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
         home.add(me.feel, BorderLayout.NORTH); home.add(grid, BorderLayout.CENTER); home.add(foot, BorderLayout.SOUTH);
         me.show(home);
@@ -61,16 +61,16 @@ final class MenuPanel extends Skin.Card {
     // ------------------------------------------------------------------ pages
 
     void open(String title, JMenu menu) {
-        List<JComponent> rows = new ArrayList<JComponent>();
+        List<JComponent> rows = new ArrayList<JComponent>(); JPanel food = clear(new GridLayout(0, 4));
         for (Component c : menu.getMenuComponents()) {
             if (c instanceof JMenu) { final JMenu sub = (JMenu) c; rows.add(new Row(sub, () -> open(sub.getText(), sub))); }
             else if (c instanceof JCheckBoxMenuItem) { final JCheckBoxMenuItem i = (JCheckBoxMenuItem) c; Row[] r = {null}; r[0] = new Row(i, () -> { i.doClick(0); r[0].repaint(); }); rows.add(r[0]); }
-            else if (c instanceof JMenuItem) { final JMenuItem i = (JMenuItem) c; rows.add(new Row(i, () -> { close.run(); i.doClick(0); })); }
+            else if (c instanceof JMenuItem) { final JMenuItem i = (JMenuItem) c; Object k = i.getClientProperty("food"); if (k != null) { food.add(new Treat((Integer) k, i.getToolTipText(), () -> { close.run(); i.doClick(0); })); continue; } rows.add(new Row(i, () -> { close.run(); i.doClick(0); })); }
             else if (c instanceof JComponent) rows.add((JComponent) c);
         }
         FontMetrics f = getFontMetrics(Menus.font()); int most = 0; for (JComponent r : rows) if (r instanceof Row) most = Math.max(most, f.stringWidth(((Row) r).text()));
         JPanel list = clear(new GridLayout(0, rows.size() > 6 && most + Skin.px(24) <= Skin.px(WIDE) / 2 ? 2 : 1)); for (JComponent r : rows) list.add(r);      // short names stand two in a line when there are many
-        JPanel top = new Up(); top.add(list, BorderLayout.NORTH);
+        JPanel top = new Up(); if (food.getComponentCount() > 0) { food.setBorder(Skin.pad(0, 0, 6, 0)); top.add(food, BorderLayout.NORTH); } top.add(list, BorderLayout.CENTER);
         JScrollPane s = Light.scroll(new JScrollPane(top, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), Skin.PAPER);
         s.getVerticalScrollBar().setUnitIncrement(Skin.px(ROW));
         JPanel page = clear(new BorderLayout(0, Skin.px(8))), head = clear(new BorderLayout(Skin.px(10), 0));
@@ -105,21 +105,21 @@ final class MenuPanel extends Skin.Card {
 
     /** Her name, how she feels in a word, and the three numbers behind it. */
     private final class Feel extends JPanel {
-        final Mascot m; double mood = 50, fond, bored; boolean sulk;
+        final Mascot m; double mood = 50, fond, bored; boolean sulk; String word = "";
         Feel(Mascot m) {
             super(null); this.m = m; setOpaque(false); setPreferredSize(Skin.size(WIDE, 74));
-            setToolTipText(Skin.wrap("Pats lift her mood and she grows fond of you. Too many throws spoil it. Bored for too long, she comes looking for your mouse", 250));
+            setToolTipText(Skin.wrap("Everything you do together counts. In a good mood she is lively and sweet, when she is sad she keeps to herself. Bored, she looks for something to do, and the more she likes you, the more she comes to you", 250));
             look();
         }
         void look() {
-            try { Brain.Life l = Brain.life(m); mood = l.mood; fond = l.affinity; bored = l.boredom; sulk = l.sulking(); } catch (Throwable t) { }
+            try { Brain.Life l = Brain.life(m); mood = l.mood; fond = l.affinity; bored = l.boredom; sulk = l.sulking(); word = Mood.word(m, l); } catch (Throwable t) { }
             repaint();
         }
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = Skin.pen(g0); double s = Skin.S;
             g.setFont(Skin.title(17)); g.setColor(Skin.NAVY); Skin.words(g, mira.engine.Main.WHO, 2 * s, 0, 24 * s);
             g.setFont(Settings.ui(Font.PLAIN, 13)); g.setColor(sulk ? Skin.RIBBON : Skin.SLATE);
-            String how = Focus.on() ? Focus.state() : sulk ? "Sulking" : mood < 35 ? "A bit sad" : mood > 75 ? "In a great mood" : "Doing fine";
+            String how = Focus.on() ? Focus.state() : word;
             Skin.words(g, how, getWidth() - 2 * s - g.getFontMetrics().stringWidth(how), 0, 24 * s);
             Object[][] row = {{"Mood", mood, new Color(0xF08FA9)}, {"Affection", fond, Skin.RIBBON}, {"Boredom", bored, new Color(0x8DBFEF)}};
             double gap = 12 * s, each = (getWidth() - 2 * gap) / 3, x = 0, y = 34 * s; g.setFont(Settings.ui(Font.PLAIN, 12));
@@ -161,6 +161,18 @@ final class MenuPanel extends Skin.Card {
             g.setColor(ink == Skin.NAVY ? Skin.BLUSH : Skin.MIST); g.fill(a); g.setColor(ink); g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(a);
             for (double[] c : new double[][]{{-3.6, -3}, {-2.4, 4}, {3.6, 2.4}}) g.fill(new Ellipse2D.Double(c[0] - 1.4, c[1] - 1.4, 2.8, 2.8));
             g.dispose();
+        }
+    }
+
+    /** A snack with its picture; a small heart if she is just wishing for it. */
+    private static final class Treat extends Skin.Press {
+        final int kind;
+        Treat(int kind, String tip, Runnable run) { super(run, tip); this.kind = kind; setPreferredSize(Skin.size(68, 72)); }
+        @Override void draw(Graphics2D g, int w, int h) {
+            double s = Skin.S; if (over) { g.setColor(lit(null)); g.fill(Skin.box(1, 1, w - 2, h - 2, 10 * s)); }
+            Food.paint(g, kind, w / 2.0, 27 * s, 1.16 * s);
+            if (Wish.wants(Food.NAMES[kind])) { Graphics2D q = (Graphics2D) g.create(); q.translate(w / 2.0 + 21 * s, 12 * s); q.scale(s, s); q.setColor(Skin.RIBBON); q.fill(Look.heart(0, 0, .5)); q.dispose(); }
+            g.setFont(Settings.ui(Font.PLAIN, 12)); String t = fit(Food.NAMES[kind], g.getFontMetrics(), w - 2); g.setColor(Skin.NAVY); Skin.words(g, t, (w - g.getFontMetrics().stringWidth(t)) / 2.0, 49 * s, 18 * s);
         }
     }
 

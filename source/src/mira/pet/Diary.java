@@ -146,7 +146,7 @@ final class Diary {
         List<String[]> l = new ArrayList<String[]>();
         if (today("min") > 0) l.add(new String[]{"Together", time(today("min"))});
         if (today("focus") > 0) l.add(new String[]{"Focus", time(today("focus"))});
-        row(l, "Pats", "pat"); row(l, "Cookies eaten", "cookie"); row(l, "Cookies you stole", "steal");
+        row(l, "Pats", "pat"); row(l, "Cookies eaten", "cookie"); row(l, "Other snacks", "snack"); row(l, "Cookies you stole", "steal");
         if (today("win") + today("lose") > 0) l.add(new String[]{"Rock, paper, scissors", today("win") + " won, " + today("lose") + " lost"});
         row(l, "Played with toys", "toy"); row(l, "Games", "game"); row(l, "High fives", "five"); row(l, "Photos", "photo"); row(l, "Found her hiding", "hide");
         return l.size() > 8 ? new ArrayList<String[]>(l.subList(0, 8)) : l;

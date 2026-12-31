@@ -83,7 +83,7 @@ public final class Smooth {
         double lastChange = -1e9;
         boolean off = false;
         // the drawing; guarded by "this"
-        boolean held = false, through; boolean hid; int toy = 0;                 // toy: what she has in her hands
+        boolean held = false, through, eyes; boolean hid; int toy = 0;                 // toy: what she has in her hands
         double rides = -1e9, fadeAt = -1e9, fadeLen = 1, fadeX, fadeY, dx, dy;
         WindowsNativeImage px; int[] canvas;                      // px = what was drawn last
         int alpha, capW = 0, capH = 0, wantW = 0, wantH = 0, errors = 0; double sized = 0; volatile double quick = -1e9;
@@ -306,6 +306,7 @@ public final class Smooth {
                 more = at < p.lastChange;
             }
             if (z.drag || frame < p.quick) { a = z; b = null; more |= frame < p.quick; }                 // touched: what she does now, not what she did 46 ms ago
+            boolean eyes = Eyes.up(p.m); more |= eyes;
             double x = a.x, y = a.y; Snap see = a; MascotImage img = a.img;
             int alpha = a.alpha;
             if (b != null && at > a.t) {
@@ -315,7 +316,7 @@ public final class Smooth {
                 if (Math.abs(mx) <= JUMP && Math.abs(my) <= JUMP) {
                     x += mx * f; y += my * f;
                     if (f >= .5) see = b;                                                                   // the picture that is nearer in time
-                    img = see.img; if (f > .25 && f < .75 && a.look == b.look && Math.abs(mx) + Math.abs(my) < 60 * Screens.scaling()) { MascotImage t = between(a.img, b.img, a.look); if (t != null) img = t; }
+                    img = see.img; if (f > .25 && f < .75 && a.look == b.look && Math.abs(mx) + Math.abs(my) < 60 * Screens.scaling()) { MascotImage t = between(a.img, b.img, a.look); if (t != null && (!eyes || Eyes.in(t.name) != null)) img = t; }
                 }
                 alpha += (int) Math.round((b.alpha - a.alpha) * f);
             } else if (b == null && at > a.t + 1 && at < a.t + 30 && p.lastChange == a.t) late++;      // the engine is behind: the mascot stands still for a moment
@@ -341,6 +342,7 @@ public final class Smooth {
                 x += p.fadeX * k; y += p.fadeY * k;
                 more = true;
             }
+            if (eyes) { MascotImage t = sitsUp(img, see.look); if (t != null) img = t; else if (Eyes.in(img.name) == null) eyes = false; if (eyes) Eyes.seen(p.m); }
             WindowsNativeImage px = original(img);
             if (px == null) { giveUp(null); return false; }
             int w = px.w, h = px.h, ox = px.x, oy = px.y;                                             // without the empty space round her
@@ -351,21 +353,23 @@ public final class Smooth {
             if (hid != null) { dy = Math.rint((dy + hid.down) * 16) / 16; more |= !hid.nothing; }
             int toy = Toys.carries(p.m);
             boolean moved = !p.shown || x != p.shownX || y != p.shownY || px != p.px, same = p.shown && px == p.px
-                && hid == null && !p.hid && toy == p.toy && dx == p.dx && dy == p.dy && alpha == p.alpha && a.through == p.through;
+                && hid == null && !p.hid && toy == p.toy && eyes == p.eyes && dx == p.dx && dy == p.dy && alpha == p.alpha && a.through == p.through;
             if (same) { p.shownX = x; p.shownY = y; return more; }
             double t0 = now();
             // the window lies on a coarse grid: it does not have to move for every pixel, and at 125 to 250 % there is nothing for Windows to round
-            int left = Math.floorDiv((int) Math.floor(dx) - 1, 4) * 4, top = Math.floorDiv((int) Math.floor(dy) - 1, 4) * 4;
-            p.wantW = Math.max(p.wantW, w + 7); p.wantH = Math.max(p.wantH, h + 7);
+            int side = toy == 0 ? 0 : Toys.room(p.m), up = side;                                  // an umbrella needs more than her picture
+            int left = Math.floorDiv((int) Math.floor(dx) - side - 1, 4) * 4, top = Math.floorDiv((int) Math.floor(dy) - up - 1, 4) * 4, nw = w + 7 + 2 * side, nh = h + 7 + up;
+            p.wantW = Math.max(p.wantW, nw); p.wantH = Math.max(p.wantH, nh);
             boolean small = frame - p.sized > 3000;                                                    // grows at once; shrinks when nothing was that large for some seconds
-            if (w + 7 > p.capW || h + 7 > p.capH || small) {
+            if (nw > p.capW || nh > p.capH || small) {
                 int cw = (Math.max(p.wantW, small ? 0 : p.capW) + 31) / 32 * 32, ch = (Math.max(p.wantH, small ? 0 : p.capH) + 31) / 32 * 32;
                 if (cw != p.capW || ch != p.capH) { p.capW = cw; p.capH = ch; p.canvas = new int[cw * ch]; }
-                p.sized = frame; p.wantW = w + 7; p.wantH = h + 7;
+                p.sized = frame; p.wantW = nw; p.wantH = nh;
             }
             compose(px.px, w, h, dx - left, dy - top, p.canvas, p.capW, p.capH);
             if (toy != 0) Toys.dress(p.m, img, see.look, p.canvas, p.capW, p.capH, dx - ox - left, dy - oy - top);
-            p.toy = toy; p.hid = hid != null;
+            if (eyes) Eyes.draw(img, see.look, p.canvas, p.capW, p.capH, dx - ox - left, dy - oy - top);
+            p.toy = toy; p.eyes = eyes; p.hid = hid != null;
             if (hid != null) Hide.cut(hid, p.canvas, p.capW, p.capH, left, top);
             boolean ok = false;
             try { ok = !failNext && p.win.present(p.canvas, p.capW, p.capH, left, top, alpha); } catch (Throwable t) { log.log(Level.FINE, "present", t); }
@@ -404,11 +408,18 @@ public final class Smooth {
             tweens = l;
         }
         String[] c = l.get(a.name + ">" + b.name); if (c == null) return null;
-        String file = "/" + a.name.substring(0, a.name.indexOf('/')) + "/" + c[2] + ".png";
-        try {
-            if (!mira.engine.image.ImagePairs.contains(file)) mira.engine.image.ImagePairLoader.load(file, null, new Point(Integer.parseInt(c[3]), Integer.parseInt(c[4])), Screens.scaling(), mira.engine.image.ImagePairLoader.Filter.BICUBIC);
-            mira.engine.image.ImagePair p = mira.engine.image.ImagePairs.getImagePair(file); MascotImage i = p.loaded(right); if (i == null) mira.engine.image.ImagePairs.soon(p, right); return i;      // not read yet: the next time
-        } catch (Exception e) { l.remove(a.name + ">" + b.name); return null; }
+        try { return also(a.name.substring(0, a.name.indexOf('/')) + "/" + c[2], Integer.parseInt(c[3]), Integer.parseInt(c[4]), right); } catch (Exception e) { l.remove(a.name + ">" + b.name); return null; }
+    }
+    /** She sits: the picture in which she does the same and looks up. */
+    private static MascotImage sitsUp(MascotImage i, boolean right) {
+        int k = i.name.indexOf("/sit_"); if (k < 0) return null;
+        try { return also(i.name.substring(0, k) + "/up_" + i.name.substring(k + 5), 80, 144, right); } catch (Exception e) { return null; }
+    }
+    /** Another picture than the engine asked for; null: not read yet, the next time. */
+    private static MascotImage also(String name, int x, int y, boolean right) throws Exception {
+        String file = "/" + name + ".png";
+        if (!mira.engine.image.ImagePairs.contains(file)) mira.engine.image.ImagePairLoader.load(file, null, new Point(x, y), Screens.scaling(), mira.engine.image.ImagePairLoader.Filter.BICUBIC);
+        mira.engine.image.ImagePair p = mira.engine.image.ImagePairs.getImagePair(file); MascotImage i = p.loaded(right); if (i == null) mira.engine.image.ImagePairs.soon(p, right); return i;
     }
 
     private static int[] rowPass = new int[0];                    // guarded by "composing"

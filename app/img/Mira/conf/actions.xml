@@ -1884,6 +1884,163 @@
 			<Animation>
 				<Pose Image="/shime37.png" ImageAnchor="80,144" Velocity="0,0" Duration="40" />
 			</Animation>
+			<Animation>
+				<Pose Image="/hold_b_00.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_b_01.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_b_02.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_b_03.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_b_04.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_b_05.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_b_06.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_b_07.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+			</Animation>
+			<Animation>
+				<Pose Image="/hold_c_00.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_01.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_02.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_03.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_04.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_05.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_06.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_07.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_08.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_09.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_10.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+				<Pose Image="/hold_c_11.png" ImageAnchor="80,144" Velocity="0,0" Duration="1" />
+			</Animation>
+			<Animation>
+				<Pose Image="/lonely_i00.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_i01.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_i02.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_i03.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_i04.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_i05.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_i06.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_i07.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+			</Animation>
+			<Animation>
+				<Pose Image="/lonely_l00.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l01.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l02.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l03.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l04.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l05.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l06.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l07.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l08.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l09.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l10.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l11.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l12.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l13.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l14.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l15.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l16.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l17.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l18.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l19.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l20.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l21.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l22.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/lonely_l23.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+			</Animation>
+			<Animation>
+				<Pose Image="/dance_i00.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i01.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i02.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i03.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i04.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i05.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i06.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i07.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i08.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i09.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i10.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_i11.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+			</Animation>
+			<Animation>
+				<Pose Image="/dance_a00.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a01.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a02.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a03.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a04.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a05.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a06.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a07.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a08.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a09.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a10.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a11.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a12.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a13.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a14.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a15.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a16.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a17.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a18.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a19.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a20.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a21.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a22.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_a23.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+			</Animation>
+			<Animation>
+				<Pose Image="/dance_c00.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c01.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c02.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c03.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c04.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c05.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c06.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c07.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c08.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c09.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c10.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c11.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c12.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c13.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c14.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c15.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c16.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c17.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c18.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c19.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c20.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c21.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c22.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c23.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c24.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c25.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c26.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c27.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c28.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c29.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c30.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c31.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c32.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c33.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c34.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c35.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c36.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c37.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c38.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c39.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c40.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c41.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c42.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c43.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c44.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c45.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c46.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+				<Pose Image="/dance_c47.png" ImageAnchor="96,156" Velocity="0,0" Duration="1" />
+			</Animation>
+			<Animation>
+				<Pose Image="/yawn_0.png" ImageAnchor="80,144" Velocity="0,0" Duration="2" />
+				<Pose Image="/yawn_1.png" ImageAnchor="80,144" Velocity="0,0" Duration="2" />
+				<Pose Image="/yawn_2.png" ImageAnchor="80,144" Velocity="0,0" Duration="2" />
+				<Pose Image="/yawn_3.png" ImageAnchor="80,144" Velocity="0,0" Duration="2" />
+				<Pose Image="/yawn_4.png" ImageAnchor="80,144" Velocity="0,0" Duration="2" />
+			</Animation>
 		</Action>
 		<Action Name="Quiet" Type="Sequence" Loop="false">
 			<ActionReference Name="Clips" />

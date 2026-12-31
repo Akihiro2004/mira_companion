@@ -3,6 +3,7 @@ package mira.pet;
 import mira.engine.Mascot;
 import java.awt.*;
 import java.awt.geom.*;
+import java.awt.image.BufferedImage;
 
 /** The toys themselves: how they look and how they move. In the colours and the outline of her pictures. */
 final class Ball extends Toys.Toy {
@@ -80,18 +81,15 @@ final class Balloon extends Toys.Toy {
     void dropped() { double v = Math.hypot(vx, vy), most = 420 * s; if (v > most) { vx *= most / v; vy *= most / v; } }
     void moved(Point c, double dt) { super.moved(c, dt); y = Math.min(y, floor() - RY * s); string(dt); }
     private void string(double dt) { if (cord == null) cord = new Cord(8, TAIL / 7 * s, x, y + RY * s); cord.step(x - Math.sin(angle) * RY * s, y + (RY + 2) * s, dt, 700 * s, 3, .5, a); }
-    /** Somebody taps it: away from there and up. */
-    void tap(double dx, double dy, boolean user) { long now = System.currentTimeMillis(); if (now - bumped < 260) return; bumped = now; rested = 0; hits++; vx += dx; vy = dy; puff = .12; puffing = 0; if (user) touched = now; sound(Sounds.TAP, .7); Toys.tell("tap " + (user ? "user " : "she ") + hits); if (hits > 1 && hits % 10 == 0) Toys.add(new Spark(x, y, a, 7)); }
+    /** She taps it: away from there and up. */
+    void tap(double dx, double dy) { long now = System.currentTimeMillis(); if (now - bumped < 260) return; bumped = now; rested = 0; hits++; vx += dx; vy = dy; puff = .12; puffing = 0; sound(Sounds.TAP, .7); Toys.tell("tap she " + hits); if (hits > 1 && hits % 10 == 0) Toys.add(new Spark(x, y, a, 7)); }
     void fly(double dt) {
-        long now = System.currentTimeMillis(); wind += dt; vy += 118 * s * dt; vx += Math.sin(wind * 1.3) * 9 * s * dt; double k = Math.exp(-1.75 * dt); vx *= k; vy *= k; x += vx * dt; y += vy * dt;
+        if (rested > 0) return; long now = System.currentTimeMillis(); wind += dt; vy += 118 * s * dt; vx += Math.sin(wind * 1.3) * 9 * s * dt; double k = Math.exp(-1.75 * dt); vx *= k; vy *= k; x += vx * dt; y += vy * dt;
         if (x < a.x + R * s) { x = a.x + R * s; vx = Math.abs(vx) * .7; } if (x > a.x + a.width - R * s) { x = a.x + a.width - R * s; vx = -Math.abs(vx) * .7; } if (y < a.y + RY * s) { y = a.y + RY * s; vy = Math.abs(vy) * .5; }
         boolean on = false; if (y > floor() - RY * s) { y = floor() - RY * s; on = true; if (hits > 0) end(); vy = vy > 40 * s ? -vy * .35 : 0; vx *= Math.exp(-2 * dt); }
         angle += (Math.max(-.35, Math.min(.35, vx / (380 * s))) - angle) * Math.min(1, dt * 5); puffing += (-420 * puff - 17 * puffing) * dt; puff += puffing * dt; string(dt);
-        Point c = Brain.cursorNow(); if (c != null && !Toys.button()) { double dx = x - c.x, dy = y - c.y, d = Math.hypot(dx / (R + 5), dy / (RY + 5)) / s; if (d < 1 && now - bumped > 260) { Point o = was0; double mx = o == null ? 0 : c.x - o.x; tap(dx / R * 95 + Math.max(-160 * s, Math.min(160 * s, mx * 6)), -(285 + 70 * Math.max(-.4, Math.min(1, -dy / (RY * s)))) * s, true); } was0 = c; }
         if (on && Math.hypot(vx, vy) < 3 * s && Math.abs(puff) < .01 && now - touched > 2500) { rested = now; vx = vy = 0; }
     }
-    private Point was0;
-    boolean still() { return false; }                                                    // the mouse can tap it at any time
     /** It touched the floor. */
     private void end() {
         final int n = hits; hits = 0; Toys.tell("rally " + n); if (n < 3) return; final boolean best = n > Cfg.i("BestBalloon"); if (best) Cfg.set("BestBalloon", "" + n);
@@ -234,9 +232,64 @@ final class Spark extends Moment {
     void shape(Graphics2D g) { double p = Math.min(1, age / life), out = 8 + 22 * (1 - (1 - p) * (1 - p)), k = p < .2 ? p / .2 : 1 - (p - .2) / .8; if (k <= 0) return; Color[] c = {Toys.HONEY, Toys.ROSE, Toys.ICE}; g.setStroke(new BasicStroke(.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); for (int i = 0; i < n; i++) { double u = turn + i * 2 * Math.PI / n; AffineTransform t = g.getTransform(); g.translate(Math.cos(u) * out, Math.sin(u) * out * .9 + 6 * p * p); g.scale(k, k); Shape q = Look.star(i % 2 == 0 ? 3.4 : 2.6, u + p * 2); g.setColor(c[i % 3]); g.fill(q); g.setColor(Toys.INK); g.draw(q); g.setTransform(t); } }
 }
 /** A few words or a number that rise. */
-final class Word extends Moment {
+class Word extends Moment {
     final String text; Word(String text, double x, double y, Rectangle a, double life) { super(x, y, a, life); this.text = text; } double half() { return Math.max(18, text.length() * 4.6 + 8); }
     void fly(double dt) { super.fly(dt); y -= 26 * s * dt * Math.max(0, 1 - age / life); double h = half() * s; x = Math.max(a.x + h, Math.min(a.x + a.width - h, x)); }
     double[] look() { return new double[]{Math.round(Math.min(1, age * 6) * 24), Math.round(Math.max(0, age - life + .3) * 80)}; }
     void shape(Graphics2D g) { double p = Math.min(1, age * 6), k = p < 1 ? .5 + .62 * Math.sin(p * Math.PI / 2 * 1.15) : 1; g.setComposite(AlphaComposite.SrcOver.derive((float) Math.max(0, Math.min(1, (life - age) / .3)))); g.scale(k, k); Look.words(g, text, 0, text.length() < 4 ? 17 : 13, null); }
+}
+
+// ------------------------------------------------------------------ the weather
+
+/** Her umbrella: she holds it over her shoulder, so all of it but the handle is behind her. */
+final class Umbrella extends Toys.Toy {
+    volatile double open; { ghost = true; }
+    double half() { return 60; } void fly(double dt) { } double room() { return 38; } int state() { return (int) (open * 20) << 1; }
+    void shape(Graphics2D g) { }
+    /** The piece of the stick between her fingers, with the crook below. */
+    void inHands(Graphics2D g, boolean right) { int d = right ? -1 : 1; Path2D p = new Path2D.Double(); p.moveTo(d * .9, -4.6); p.lineTo(-d * 1.2, 9); p.curveTo(-d * 2.6, 15.5, -d * 9, 14.5, -d * 7.6, 9.4); stick(g, p); }
+    private static void stick(Graphics2D g, Shape p) { g.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(Toys.INK); g.draw(p); g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(new Color(0xC98F6B)); g.draw(p); g.setStroke(new BasicStroke((float) Toys.LINE, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); }
+    private BufferedImage pic; private boolean picRight;
+    /** Everything below what is there already: painted into a picture of its own first, once. */
+    void behind(Graphics2D g, boolean right) {
+        BufferedImage p = pic; if (p == null || picRight != right || open < 1) { int n = (int) Math.ceil(190 * s); p = new BufferedImage(n, n, BufferedImage.TYPE_INT_ARGB_PRE); Graphics2D q = Toys.pen(p); q.translate(95 * s, 125 * s); q.scale(right ? -s : s, s); whole(q); q.dispose(); pic = open < 1 ? null : p; picRight = right; }
+        AffineTransform t = new AffineTransform(); t.translate(-95, -125); t.scale(1 / s, 1 / s); g.drawImage(p, t, null);
+    }
+    private void whole(Graphics2D g) {
+        double o = open; g.rotate(Math.toRadians(8)); stick(g, new Line2D.Double(0, 0, 0, -92)); g.translate(0, -88 - 3 * (1 - o)); double w = 9 + 41 * o, h = 40 - 13 * o, dip = 5 * o;
+        Path2D c = new Path2D.Double(); c.moveTo(-w, h); c.curveTo(-w * .92, h * .1, -w * .42, 0, 0, 0); c.curveTo(w * .42, 0, w * .92, h * .1, w, h); double[] e = {w, w * .52, 0, -w * .52, -w}; for (int i = 0; i < 4; i++) c.quadTo((e[i] + e[i + 1]) / 2, h - dip * 1.5, e[i + 1], h + (i == 3 ? 0 : 1.5 * o)); c.closePath();
+        g.setColor(Toys.WINE); g.fill(c); Shape clip = g.getClip(); g.clip(c); g.setColor(new Color(58, 40, 96, 52)); Path2D sh = new Path2D.Double(); sh.moveTo(w, -4); sh.lineTo(w * .35, 0); sh.quadTo(w * .85, h * .5, w * .55, h + 4); sh.lineTo(w + 4, h + 4); sh.closePath(); g.fill(sh);
+        g.setColor(Toys.PEARL); g.setStroke(new BasicStroke(1.6f)); Path2D r = new Path2D.Double(); r.moveTo(-w, h - 5); for (int i = 4; i > 0; i--) r.quadTo((e[i] + e[i - 1]) / 2, h - dip * 1.5 - 5, e[i - 1], h - 3.6); g.draw(r);
+        g.setColor(new Color(255, 255, 255, 60)); g.fill(new Ellipse2D.Double(-w * .62, h * .16, w * .5, h * .24)); g.setClip(clip);
+        g.setStroke(new BasicStroke((float) Toys.LINE, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(new Color(46, 32, 66, 130)); for (double k : new double[]{-.52, 0, .52}) { Path2D l = new Path2D.Double(); l.moveTo(0, 0); l.quadTo(k * w * .95, h * .25, k * w, h + 1); g.draw(l); }
+        g.setStroke(new BasicStroke(1.25f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(Toys.INK); g.draw(c); g.setColor(Toys.PEARL); Shape tip = new Ellipse2D.Double(-1.9, -5, 3.8, 5.4); g.fill(tip); g.setColor(Toys.INK); g.draw(tip);
+    }
+}
+/** A little rain or snow, only round her. */
+final class Drops extends Moment {
+    static final int N = 26; final Mascot m; final boolean snow; final Umbrella u; volatile boolean ends; private final double[][] d = new double[N][]; private double left;
+    Drops(Mascot m, boolean snow, Umbrella u, Rectangle a) { super(m.getAnchor().x, m.getAnchor().y - 76 * Toys.size(), a, 1e9); this.m = m; this.snow = snow; this.u = u; for (int i = 0; i < N; i++) { d[i] = new double[4]; anew(d[i]); d[i][1] = -90 - Brain.rnd.nextDouble() * (snow ? 160 : 190); } }
+    double half() { return 90; }
+    private void anew(double[] q) { q[0] = (Brain.rnd.nextDouble() - .5) * 168; q[1] = ends ? 999 : -90 - Brain.rnd.nextDouble() * 24; q[2] = snow ? 1.3 + Brain.rnd.nextDouble() * 1.7 : 5 + Brain.rnd.nextDouble() * 4; q[3] = snow ? Brain.rnd.nextDouble() * 6 : 0; }
+    void fly(double dt) {
+        age += dt; Point p = m.getAnchor(); x = Math.max(a.x + 60 * s, Math.min(a.x + a.width - 60 * s, p.x)); y = a.y + a.height - 76 * s; double rel = (p.x - x) / s; boolean any = false, open = u != null && u.open > .8;
+        for (double[] q : d) {
+            if (q[1] > 500) continue; any = true;
+            if (q[3] < 0 && !snow) { q[3] += dt; if (q[3] >= 0) { q[3] = 0; anew(q); } continue; }                        // it splashes
+            q[1] += (snow ? 15 + q[2] * 7 : 265) * dt; if (snow) { q[3] += dt; q[0] += Math.sin(q[3] * 1.5) * 9 * dt; } else q[0] -= 26 * dt;
+            double over = Math.abs(q[0] - rel) / 46, floor = snow ? 75 : open && over < 1 ? -66 + 25 * over * over : Math.abs(q[0] - rel) < 24 && u != null && !open ? -40 : 74; if (q[1] > floor && q[1] < floor + 12) { q[1] = floor; if (snow) anew(q); else q[3] = -.16; } else if (q[1] > 76) anew(q);
+        }
+        if (ends && (!any || (left += dt) > 9)) { leaves = true; fade = 0; }
+    }
+    /** Thirty pictures a second are enough for this. */
+    double[] look() { return new double[]{Math.floor(age * (snow ? 24 : 32))}; }
+    void shape(Graphics2D g) {
+        for (double[] q : d) {
+            if (q[1] < -88 || q[1] > 80) continue; double k = Math.min(1, (90 - Math.abs(q[0])) / 16) * Math.min(1, (q[1] + 90) / 18); if (k <= 0) continue;
+            if (snow) { Shape f = new Ellipse2D.Double(q[0] - q[2], q[1] - q[2], 2 * q[2], 2 * q[2]); g.setColor(new Color(255, 255, 255, (int) (245 * k))); g.fill(f); g.setStroke(new BasicStroke(.7f)); g.setColor(new Color(120, 134, 190, (int) (150 * k))); g.draw(f); continue; }
+            g.setStroke(new BasicStroke(1.25f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(new Color(96, 142, 214, (int) (205 * k)));
+            if (q[3] < 0) { double p = 1 + q[3] / .16, r = 2 + 4 * p; g.setColor(new Color(96, 142, 214, (int) (200 * k * (1 - p)))); g.draw(new Arc2D.Double(q[0] - r, q[1] - r * .7, 2 * r, r * 1.4, 20, 50, Arc2D.OPEN)); g.draw(new Arc2D.Double(q[0] - r, q[1] - r * .7, 2 * r, r * 1.4, 110, 50, Arc2D.OPEN)); }
+            else g.draw(new Line2D.Double(q[0], q[1], q[0] + q[2] * .1, q[1] - q[2]));
+        }
+    }
 }

@@ -23,7 +23,8 @@ static DWORD WINAPI run(LPVOID none) {
     if (!create) return fail(L"Some of Mira's files are missing. Please install her again.");
     JavaVMOption o[] = {
         {"-Djava.class.path=Mira.jar"}, {"-Dfile.encoding=UTF-8"}, {"-Dmira.exe=Mira.exe"}, {"-Xms32m"}, {"-Xmx640m"}, {"-XX:+UseSerialGC"},
-        {"-XX:SoftRefLRUPolicyMSPerMB=100"}, {"-XX:MinHeapFreeRatio=10"}, {"-XX:MaxHeapFreeRatio=30"}, {"-Dmira.updated=true"}};
+        {"-XX:SoftRefLRUPolicyMSPerMB=40"}, {"-XX:MaxNewSize=12m"}, {"-XX:TieredStopAtLevel=1"},
+        {"-Dsun.java2d.d3d=false"}, {"-XX:MinHeapFreeRatio=10"}, {"-XX:MaxHeapFreeRatio=30"}, {"-Dmira.updated=true"}};
     JavaVMInitArgs a = {JNI_VERSION_1_8, sizeof o / sizeof *o - !updated, o, JNI_TRUE};
     JavaVM *vm; JNIEnv *e;
     if (create(&vm, (void **) &e, &a) != JNI_OK) return fail(L"Mira could not start. There may not be enough free memory: close a few programs and try again.");

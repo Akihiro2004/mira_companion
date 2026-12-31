@@ -23,7 +23,7 @@ public final class Games {
     }
     private static void begin(final Game g, final Mascot m, final int tries) {
         if (now != g) return; if (tries == 0 || Focus.on() || Cinema.on()) { now = null; return; }
-        if (!m.isDragging() && Acts.start(m, "Play", g)) { Brain.touch(Brain.life(m)); Diary.count("game"); return; }
+        if (!m.isDragging() && Acts.start(m, "Play", g)) { Mood.feel(m, "game"); Diary.count("game"); return; }
         Brain.letGo(m); Brain.later(200, () -> begin(g, m, tries - 1));
     }
 
@@ -49,7 +49,8 @@ public final class Games {
         void word(String w, double sx, double sy) { Toys.add(new Word(w, sx, sy, a, .9)); }
         boolean cheers() { vx = 0; show(Acts.CHEER, Math.min(47, steps())); return steps() < 48; }
         static void ding() { Sounds.play(Sounds.DING, .8); }
-        static void feel(Mascot m, double mood) { Brain.Life l = Brain.life(m); l.mood = Math.min(100, l.mood + mood); l.affinity = Math.min(100, l.affinity + .5); l.boredom = 0; }
+        /** From 5 on she has had a really good time. */
+        static void feel(Mascot m, double mood) { Mood.feel(m, mood >= 5 ? "won" : "lost"); }
     }
 
     // ------------------------------------------------------------------ click her five times
@@ -155,7 +156,7 @@ public final class Games {
             double hx = x + (m.isLookRight() ? 25 : -25) * s, hy = y - 76 * s; if (steps() > 12 && c != null && was != null && was.distance(c) > 24 * s && Line2D.ptSegDist(was.x, was.y, c.x, c.y, hx, hy) < 16 * s) clap(m); was = c;       // a swing through her hand counts as well
             return ms() < 9000;
         }
-        private void clap(Mascot m) { double hx = x + (m.isLookRight() ? 25 : -25) * s, hy = y - 76 * s; spark(hx, hy, 8); word("Clap!", hx, hy - 34 * s); Sounds.play(Sounds.CLAP, 1); feel(m, 6); Diary.count("five"); Toys.tell("clap"); phase(1); }
+        private void clap(Mascot m) { double hx = x + (m.isLookRight() ? 25 : -25) * s, hy = y - 76 * s; spark(hx, hy, 8); word("Clap!", hx, hy - 34 * s); Sounds.play(Sounds.CLAP, 1); Mood.feel(m, "five"); Diary.count("five"); Toys.tell("clap"); phase(1); }
         @Override boolean click(Mascot m) { synchronized (Toys.all) { if (phase == 0 && steps() > 8) clap(m); } return true; }
     }
 }

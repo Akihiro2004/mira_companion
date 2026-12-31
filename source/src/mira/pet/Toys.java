@@ -48,6 +48,7 @@ public final class Toys {
     static volatile java.util.function.Consumer<String> told = null;
     static volatile boolean quiet = false;
     static void tell(String s) { log.fine(s); java.util.function.Consumer<String> c = told; if (c != null) c.accept(s); }
+    static String name(Toy t) { return t instanceof Ball ? NAMES[BALL] : t instanceof Balloon ? NAMES[BALLOON] : t instanceof Plane ? NAMES[PLANE] : t.getClass().getSimpleName(); }
     static double size() { return Screens.scaling(); }
 
     // ------------------------------------------------------------------ one toy
@@ -59,7 +60,7 @@ public final class Toys {
         boolean ghost, held, leaves;
         /** In whose hands it is; hidden: until when its own window is not to be seen (she is drawn a moment later than she is). */
         Mascot by, was; long taken, freed, comes; double sx, sy, ex, ey;                    // comes: how long it takes into her hands, from s to e
-        long touched = System.currentTimeMillis(), born = touched, rested;
+        long touched = System.currentTimeMillis(), born = touched, rested; boolean hers;
         /** When she thinks of it by herself, and until when she has had enough. */
         long next, enough, let;
         Rectangle a;                                                     // the screen it is on, without the taskbar
@@ -83,10 +84,12 @@ public final class Toys {
         void dropped() { }
         void first() { }
         void inHands(Graphics2D g, boolean right) { shape(g); }
+        /** What of it is behind her, and how much more room it needs than she does. */
+        void behind(Graphics2D g, boolean right) { } double room() { return 0; } int state() { return 0; }
         void place(Graphics2D g) { shape(g); }
         /** Where the mouse can take hold of it. */
         void moved(Point c, double dt) { x = c.x - gx; y = c.y - gy; }
-        void sound(int what, double loud) { if (Cfg.on("ToySounds") && System.currentTimeMillis() - touched < 15000) Sounds.play(what, loud); }
+        void sound(int what, double loud) { if (System.currentTimeMillis() - touched < 15000) Sounds.play(what, loud); }
     }
 
     static List<Toy> list() { synchronized (all) { return new ArrayList<Toy>(all); } }
@@ -103,6 +106,11 @@ public final class Toys {
         t.vy = -160 * t.s; t.vx = (Brain.rnd.nextDouble() - .5) * 90 * t.s; t.first();
         synchronized (all) { for (Toy o : all) if (o.getClass() == t.getClass() && !o.ghost) { o.leaves = true; } all.add(t); run(); }
         tell("gives " + NAMES[kind]); return t;
+    }
+    /** She has fetched one herself, and puts it away afterwards. */
+    static void hers(Mascot m) {
+        Toy t = Brain.rnd.nextInt(3) > 0 ? new Ball() : new Balloon(); Point p = m.getAnchor(); t.a = Cookie.area(m); t.hers = true; t.x = Math.max(t.a.x + 40 * t.s, Math.min(t.a.x + t.a.width - 40 * t.s, p.x + (m.isLookRight() ? 70 : -70) * t.s)); t.y = p.y - 60 * t.s; t.vy = -260 * t.s;
+        t.first(); t.next = t.born; t.touched = t.born - Playing.KEEN; synchronized (all) { all.add(t); run(); } tell("fetches " + t.getClass().getSimpleName());
     }
     static void add(Toy t) { synchronized (all) { if (t.a == null) t.a = Cookie.area(null); all.add(t); run(); } }
     /** All of them go, softly. */
@@ -150,7 +158,7 @@ public final class Toys {
             if (t instanceof Cup) { ((Cup) t).clicked = true; return; }
             if (t.held || t.leaves || c == null || System.currentTimeMillis() - t.let < 250) return;
             for (Toy o : all) if (o.held) return;                                                  // one hand
-            t.by = null; t.held = true; t.rested = 0; t.touched = System.currentTimeMillis(); t.gx = c.x - t.x; t.gy = c.y - t.y; t.way.clear(); t.vx = t.vy = 0; t.grabbed(); all.notifyAll();
+            t.by = null; t.held = true; t.hers = false; t.rested = 0; t.touched = System.currentTimeMillis(); t.gx = c.x - t.x; t.gy = c.y - t.y; t.way.clear(); t.vx = t.vy = 0; t.grabbed(); all.notifyAll();
         }
         tell("held " + t.getClass().getSimpleName());
     }
@@ -196,7 +204,7 @@ public final class Toys {
         java.awt.Component c = t.w.asComponent(); c.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         c.addMouseListener(new java.awt.event.MouseAdapter() { @Override public void mousePressed(java.awt.event.MouseEvent e) {
             if (javax.swing.SwingUtilities.isLeftMouseButton(e)) grab(t, Brain.cursorNow());
-            else if (javax.swing.SwingUtilities.isRightMouseButton(e)) { Point p = e.getLocationOnScreen(); javax.swing.JDialog d = Menus.trayForm(null, new String[]{CLEAR}, new Runnable[]{Toys::away}); d.setLocation(p.x - d.getWidth() / 2, p.y - d.getHeight() - 6); d.setVisible(true); }
+            else if (javax.swing.SwingUtilities.isRightMouseButton(e)) { Point p = e.getLocationOnScreen(); javax.swing.JDialog d = Menus.trayForm(null, new String[]{t instanceof Food ? Ui.SNACKS_AWAY : CLEAR}, new Runnable[]{t instanceof Food ? Food::away : (Runnable) Toys::away}); d.setLocation(p.x - d.getWidth() / 2, p.y - d.getHeight() - 6); d.setVisible(true); }
         } });
     }
     static final String CLEAR = "Put the toys away";
@@ -213,20 +221,24 @@ public final class Toys {
         return places.get(picture);
     }
     /** What she has in her hands belongs into this picture of her: 0 nothing. */
-    static int carries(Mascot m) { if (all.isEmpty()) return 0; synchronized (all) { long now = System.currentTimeMillis(); for (Toy t : all) if (t.by == m && now - t.taken >= t.comes || t.was == m && t.freed > now) return System.identityHashCode(t) | 1; return 0; } }
+    static int carries(Mascot m) { if (all.isEmpty()) return 0; synchronized (all) { long now = System.currentTimeMillis(); for (Toy t : all) if (t.by == m && now - t.taken >= t.comes || t.was == m && t.freed > now) return System.identityHashCode(t) + t.state() | 1; return 0; } }
+    static int room(Mascot m) { synchronized (all) { for (Toy t : all) if (t.by == m) return (int) Math.ceil(t.room() * t.s); return 0; } }
     /** Draws it into her picture, whose corner is at x, y of the canvas; her fingers come on top. */
     static void dress(Mascot m, MascotImage i, boolean right, int[] canvas, int w, int h, double x, double y) {
-        String n = i.name.substring(i.name.lastIndexOf('/') + 1); if (!n.startsWith("hold")) return;
-        double[] p = hands(n); if (p == null) return;
+        String n = i.name.substring(i.name.lastIndexOf('/') + 1); if (!n.startsWith("hold")) return; double[] p, q = null;
+        if (n.length() == 8 && Character.isDigit(n.charAt(5))) { int k = Integer.parseInt(n.substring(5)) * Acts.WALK_N / 1000; q = hands(String.format("hold_w_%02d", (k + 1) % Acts.WALK_N)); n = String.format("hold_w_%02d", k); }       // half way between two steps
+        p = hands(n); if (p == null) return; if (q != null) p = new double[]{(p[0] + q[0]) / 2, (p[1] + q[1]) / 2};
         synchronized (all) {
             Toy t = null; long now = System.currentTimeMillis(); for (Toy o : all) if (o.by == m && now - o.taken >= o.comes || o.was == m && o.freed > now) t = o; if (t == null) return;
-            BufferedImage b = new BufferedImage(new java.awt.image.DirectColorModel(java.awt.color.ColorSpace.getInstance(java.awt.color.ColorSpace.CS_sRGB), 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000, true, java.awt.image.DataBuffer.TYPE_INT), java.awt.image.Raster.createPackedRaster(new DataBufferInt(canvas, w * h), w, h, w, new int[]{0xFF0000, 0xFF00, 0xFF, 0xFF000000}, null), true, null);
+            BufferedImage b = over(canvas, w, h);
             Graphics2D g = pen(b); double s = t.s, fx = x + i.getCenter().x, fy = y + i.getCenter().y;
-            AffineTransform was = g.getTransform(); g.translate(fx + (right ? -1 : 1) * p[0] * s, fy + (p[1] + (p[1] < -30 ? 2.5 : -.6)) * s); g.scale(s, s); t.inHands(g, right); g.setTransform(was);
+            AffineTransform was = g.getTransform(); g.translate(fx + (right ? -1 : 1) * p[0] * s, fy + (p[1] + (p[1] < -30 ? 2.5 : -.6)) * s); g.scale(s, s); t.inHands(g, right); if (t.room() > 0) { g.setComposite(AlphaComposite.DstOver); t.behind(g, right); g.setComposite(AlphaComposite.SrcOver); } g.setTransform(was);
             BufferedImage f = fingers(n, right, s); if (f != null) g.drawImage(f, AffineTransform.getTranslateInstance(fx + (right ? -50 : -40) * s, fy - 94 * s), null);
             g.dispose();
         }
     }
+    /** The canvas as a picture that can be drawn on. */
+    static BufferedImage over(int[] canvas, int w, int h) { return new BufferedImage(new java.awt.image.DirectColorModel(java.awt.color.ColorSpace.getInstance(java.awt.color.ColorSpace.CS_sRGB), 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000, true, java.awt.image.DataBuffer.TYPE_INT), java.awt.image.Raster.createPackedRaster(new DataBufferInt(canvas, w * h), w, h, w, new int[]{0xFF0000, 0xFF00, 0xFF, 0xFF000000}, null), true, null); }
     private static BufferedImage fingers(String n, boolean right, double s) {
         if (handsFor != s) { hands.clear(); handsFor = s; }
         String k = n + right; BufferedImage o = hands.get(k); if (o != null) return o;

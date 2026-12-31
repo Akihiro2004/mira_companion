@@ -18,8 +18,11 @@ public final class Ui {
         JMenuItem i = new JMenuItem(name); if (tip != null) i.setToolTipText(tip); i.addActionListener(e -> act.run()); l.add(i); return i;
     }
 
+    static final String SNACKS_AWAY = "Put the snacks away";
     static JMenu snacks(final Mascot m) {
         JMenu l = new JMenu("Snacks");
+        for (int k = 0; k < Food.NAMES.length; k++) { final int kind = k; item(l, Food.NAMES[k], Wish.wants(Food.NAMES[k]) ? "She would love this now" : "It drops down. She fetches it, or takes it out of your hand", () -> Food.give(kind, m)).putClientProperty("food", kind); }
+        if (Food.any()) item(l, SNACKS_AWAY, "Or right-click one of them", Food::away);
         if (!Cfg.on("Cookies")) return l;
         item(l, "Give her a cookie", "A cookie drops down. Drag it to her, or steal it back while she eats", () -> Cookie.give(m));
         item(l, "Make it rain cookies", "They fall into a pile. Every one can be picked up", () -> Cookie.pile(m, CookieHeap.POUR));
@@ -62,9 +65,9 @@ public final class Ui {
     }
 
     static JMenu toys(final Mascot m) {
-        JMenu l = new JMenu("Toys"); final String[] tips = {"Throw it. She catches it and throws it back", "Tap it with your mouse and keep it in the air together", "Throw it. She fetches it and sends it back", "Hangs on your mouse, she jumps for it. Click to put it down", "Drag the bottle around to blow bubbles"};
+        JMenu l = new JMenu("Toys"); final String[] tips = {"Throw it. She catches it and throws it back", "She keeps it in the air. Hold it to move it, right-click to put it away", "Throw it. She fetches it and sends it back", "Hangs on your mouse, she jumps for it. Click to put it down", "Drag the bottle around to blow bubbles"};
         for (int k = 0; k < Toys.NAMES.length; k++) { final int kind = k; item(l, Toys.NAMES[k], tips[k], () -> Toys.give(kind, m)); }
-        if (Toys.any()) item(l, Toys.CLEAR, "Or right-click any toy", Toys::away);
+        if (Toys.any() && !Food.only()) item(l, Toys.CLEAR, "Or right-click any toy", Toys::away);
         return l;
     }
 
