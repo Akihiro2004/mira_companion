@@ -83,7 +83,7 @@ final class Bar {
 
     private int beat;
     private void tick() {
-        boolean film = Cinema.on(); if (w.isVisible() == film) w.setVisible(!film); if (film) return; if (!Agent.works()) Hands.front();                        // remembers which window the user works in
+        boolean film = Cinema.on(); if (w.isVisible() == film) w.setVisible(!film); if (film) return;
         if (++beat % 10 == 0 && !w.isAlwaysOnTop()) w.setAlwaysOnTop(true); if (voice != null) mic.repaint(); if (tells != null && System.currentTimeMillis() > tellsUntil) { tells = null; text.repaint(); }
     }
     private void looks() { text.repaint(); send.repaint(); send.setToolTipText(Skin.wrap(Agent.works() ? "Stop her. Esc does the same" : "Send", 250)); mic.repaint(); if (talk != null) tellsAll(); }
@@ -103,9 +103,11 @@ final class Bar {
     }
     private void hears(String lang) {
         final Voice[] v = {null}; heard = "";
-        v[0] = new Voice(lang, s -> SwingUtilities.invokeLater(() -> { if (voice == v[0]) { heard = s; Agent.ears(!s.trim().isEmpty()); text.repaint(); } }), s -> SwingUtilities.invokeLater(() -> { if (voice == v[0]) said(s); }), wrong -> SwingUtilities.invokeLater(() -> { if (voice != v[0]) return; voice = null; heard = ""; Agent.ears(false); if (wrong != null && !wrong.isEmpty()) { tells("No microphone"); Toast.show("Mira can't hear you", wrong); } looks(); }));
+        v[0] = new Voice(lang, s -> SwingUtilities.invokeLater(() -> { if (voice == v[0]) { heard = s; Agent.ears(!s.trim().isEmpty()); text.repaint(); } }), s -> SwingUtilities.invokeLater(() -> { if (voice == v[0]) said(s); }), s -> SwingUtilities.invokeLater(() -> { if (voice == v[0]) ear(s); }), wrong -> SwingUtilities.invokeLater(() -> { if (voice != v[0]) return; voice = null; heard = ""; Agent.ears(false); if (wrong != null && !wrong.isEmpty()) { tells("No microphone"); deaf("Mira can't hear you", wrong); } looks(); }));
         voice = v[0]; looks();
     }
+    private void ear(String s) { if (!s.startsWith("?")) tells("Listening with " + (s.isEmpty() ? "another microphone" : s)); else deaf("It is completely silent", "Nothing at all comes from " + (s.length() > 1 ? "\"" + s.substring(1) + "\"" : "your microphone") + ". It may be muted, or it is the wrong one."); }
+    private static void deaf(String title, String what) { final Toast[] t = {null}; t[0] = Toast.card(title, what, null, new String[]{"Choose microphone", "Okay"}, k -> { t[0].shut(); if (k == 0) Settings.open("Sound"); }); t[0].touch = 1; }
     /** While she works, only what is meant for her counts: her name or a word to stop. */
     private void said(String s) { heard = ""; Agent.ears(false); if (s.replaceAll("[^\\p{L}\\p{N}]", "").length() < 2) return; if (Agent.works() && !Agent.stops(s) && !s.toLowerCase().contains("mira")) { tells("Say Mira or stop if you mean her"); return; } Agent.hear(s); }
 

@@ -18,9 +18,6 @@ import java.util.function.IntConsumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.zip.GZIPInputStream;
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.TargetDataLine;
 
 /** What the user says into the microphone, as text. Done on this PC by TinyASR (github.com/dkaraush/tinyasr): nothing of it is kept or sent. The library and its 120 MB are only there while the microphone is on. */
 final class Voice {
@@ -86,24 +83,29 @@ final class Voice {
 
     /** For the tests: sound instead of the microphone (16 kHz, one channel, 16 bits). */
     static volatile InputStream mock;
-    private final String lang; private final Consumer<String> partial, sentence, over; private volatile boolean on = true; volatile double level;
-    /** partial: what is heard so far; sentence: a whole one; over: it has ended, with what went wrong or null. None of them on the event thread. */
-    Voice(String lang, Consumer<String> partial, Consumer<String> sentence, Consumer<String> over) { this.lang = lang; this.partial = partial; this.sentence = sentence; this.over = over; Thread t = new Thread(this::run, "MiraHears"); t.setDaemon(true); t.start(); }
+    private final String lang; private final Consumer<String> partial, sentence, news, over; private volatile boolean on = true; volatile double level;
+    /** partial: what is heard so far; sentence: a whole one; news: another microphone is used now (its name), or nothing at all comes from this one ("?" and its name); over: it has ended, with what went wrong or null. None of them on the event thread. */
+    Voice(String lang, Consumer<String> partial, Consumer<String> sentence, Consumer<String> news, Consumer<String> over) { this.lang = lang; this.news = news; this.partial = partial; this.sentence = sentence; this.over = over; Thread t = new Thread(this::run, "MiraHears"); t.setDaemon(true); t.start(); }
     void stop() { on = false; }
 
+    private static final String NONE = "I can't get to your microphone. Is one plugged in, and may desktop apps use it in the privacy settings of Windows?";
     private final StringBuilder words = new StringBuilder(); private boolean ended;
     private void run() {
-        Pointer m = null, s = null; TargetDataLine mic = null; String wrong = null; byte[] err = new byte[500];
+        Pointer m = null, s = null; Devices.Ear mic = null; String wrong = null; byte[] err = new byte[500];
         try {
             InputStream in = mock;
-            if (in == null) { AudioFormat f = new AudioFormat(16000, 16, 1, true, false); try { mic = AudioSystem.getTargetDataLine(f); mic.open(f, 16000); mic.start(); } catch (Exception e) { log.log(Level.INFO, "microphone", e); wrong = "I can't get to your microphone. Is one plugged in, and may desktop apps use it in the privacy settings of Windows?"; return; } }      // it listens while the rest loads: the first word is not lost
+            String wants = ""; if (in == null) { try { wants = Devices.now(Devices.MIC); mic = Devices.ear(); } catch (Exception e) { log.log(Level.INFO, "microphone", e); wrong = NONE; return; } if (!Cfg.get(Devices.MIC).isEmpty() && !mic.name.equals(Cfg.get(Devices.MIC))) news.accept(mic.name); }      // it listens while the rest loads: the first word is not lost
             T t = Lib.I; m = t.tinyasr_load_file(c(file(lang).getPath()), c(file("silero-vad").getPath()), err, err.length); if (m == null) throw new IOException(said(err));
             t.tinyasr_set_threads(m, Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)));
             s = t.tinyasr_session_new(m, c(lang), null, 0, 0, err, err.length); if (s == null) throw new IOException(said(err)); t.tinyasr_session_set_context(s, c("Mira"), null, null, 0);
-            byte[] b = new byte[3200]; float[] pcm = new float[1600]; long still = 0, quiet = 0; String shown = "";
+            byte[] b = new byte[3200]; float[] pcm = new float[1600]; long still = 0, quiet = 0, looked = System.currentTimeMillis(), dead = 0; String shown = ""; boolean alive = false;
             while (on) {
-                int n = in != null ? in.read(b, 0, b.length) : mic.read(b, 0, b.length); if (n <= 0) break; n /= 2; double sum = 0;
-                for (int i = 0; i < n; i++) { pcm[i] = (short) (b[2 * i] & 255 | b[2 * i + 1] << 8) / 32768f; sum += pcm[i] * pcm[i]; } level = Math.sqrt(sum / n);
+                int n = in != null ? in.read(b, 0, b.length) : mic.read(b); if (in != null && n <= 0) break;
+                if (in == null && (n == 0 || System.currentTimeMillis() - looked > 2000)) {                                   // pulled out, plugged in again, or Windows or the user changed to another one
+                    looked = System.currentTimeMillis(); String now = Devices.now(Devices.MIC); if (n == 0 || !now.equals(wants)) { String was = mic.name; mic.close(); level = 0; mic = null; for (int i = 0; mic == null; i++) try { now = Devices.now(Devices.MIC); mic = Devices.ear(); } catch (Exception e) { if (!on) return; if (i > 8) { wrong = NONE; return; } Thread.sleep(500); } wants = now; alive = false; dead = 0; if (!mic.name.equals(was)) news.accept(mic.name); continue; }
+                }
+                n /= 2; double sum = 0;
+                for (int i = 0; i < n; i++) { pcm[i] = (short) (b[2 * i] & 255 | b[2 * i + 1] << 8) / 32768f; sum += pcm[i] * pcm[i]; } level = Math.sqrt(sum / n); if (in == null && !alive) { if (level > 2e-5) alive = true; else if ((dead += n) >= 16000 * 6 && dead - n < 16000 * 6) news.accept("?" + mic.name); }
                 String now = events(t.tinyasr_session_push(s, pcm, n)); if (!now.equals(shown)) { shown = now; still = 0; partial.accept(now); } else still += n;
                 if (words.length() > 0 && (ended || still > 16000 * 2.4)) { String w = words.toString().trim(); words.setLength(0); shown = ""; partial.accept(""); if (!w.isEmpty()) sentence.accept(w); } ended = false;
                 quiet = now.isEmpty() ? quiet + n : 0; if (quiet > 16000L * 300) { wrong = ""; break; }                  // forgotten: five minutes without a word

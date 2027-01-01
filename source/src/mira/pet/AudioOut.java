@@ -59,12 +59,20 @@ public final class AudioOut {
         }
     }
 
-    private static boolean play(Object owner, AudioInputStream ais) throws Exception {
+    /** The bell on this speaker, whatever is switched off: somebody wants to hear where it comes out. */
+    static void tries(String speaker) { try { lastPlayed = "tries " + speaker; play("tries", AudioSystem.getAudioInputStream(new ByteArrayInputStream(chimeWav())), speaker); } catch (Throwable t) { log.log(Level.INFO, "speaker", t); } }
+    private static boolean play(Object owner, AudioInputStream ais) throws Exception { return !Hush.silent() ? play(owner, ais, Cfg.get(Devices.OUT)) : stopped(owner); }
+    private static boolean stopped(Object owner) { stop(owner); return true; }
+    private static boolean play(Object owner, AudioInputStream ais, String speaker) throws Exception {
         stop(owner);
-        if (Hush.silent()) return true;
         if (disabledForTest) return true;
-        final Clip clip = AudioSystem.getClip();
-        clip.open(ais);
+        Clip own = Devices.clip(speaker); AudioInputStream from = ais;
+        if (own != null) {                                                                          // the chosen speaker; if it does not want to, the one of Windows
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; for (int n; (n = ais.read(b)) > 0; ) all.write(b, 0, n); b = all.toByteArray();
+            try { own.open(ais.getFormat(), b, 0, b.length); } catch (Exception e) { log.log(Level.INFO, "speaker", e); own = null; from = new AudioInputStream(new ByteArrayInputStream(b), ais.getFormat(), b.length / ais.getFormat().getFrameSize()); }
+        }
+        final Clip clip = own != null ? own : AudioSystem.getClip();
+        if (own == null) clip.open(from);
         try {
             FloatControl g = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
             double vol = .8;

@@ -503,6 +503,7 @@ final class Settings {
         toggle(a, AudioOut.SNACKS, "Snacks", "Small bites and sips");
         toggle(a, AudioOut.FIREWORKS, "Fireworks", null);
         toggle(a, AudioOut.BELL, "Reminder bell", "Rings before a reminder and when focus time is over");
+        new Plugs(this, p);
     }
 
     static final String REMIND = "Reminders";

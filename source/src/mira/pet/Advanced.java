@@ -10,7 +10,7 @@ public final class Advanced {
     public static boolean on() { return on; }
 
     public static synchronized void start() {
-        if (on) return; if (Focus.on()) Focus.stopNow(); on = true; Bar.open(); Mascot m = Brain.first("Mira"); String n = Cfg.get("CallsYou").trim();
+        if (on) return; if (Focus.on()) Focus.stopNow(); on = true; Apps.learn(); Bar.open(); Mascot m = Brain.first("Mira"); String n = Cfg.get("CallsYou").trim();
         if (Mind.ready()) Speech.say(m, "Okay, big brain on.\nWhat are we doing" + (n.isEmpty() ? "?" : ", " + n + "?"), true); else { Speech.say(m, "I need a key before I can think.\nPick one in the settings.", true); Settings.open(Settings.ADVANCED); }
     }
     public static synchronized void stop() {

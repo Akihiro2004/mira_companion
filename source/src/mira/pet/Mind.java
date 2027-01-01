@@ -151,17 +151,20 @@ final class Mind {
         void user(String text, byte[] jpg) { said.add(Json.map("role", "user", "content", parts(text, jpg))); }
         /** What she said in an earlier talk. */
         void mira(String text) { said.add(Json.map("role", "assistant", "content", m.wire == RESPONSES ? Json.list(Json.map("type", "output_text", "text", text)) : text)); }
-        private Object parts(String text, byte[] jpg) {
-            if (jpg == null || !eyes) return m.wire == RESPONSES ? Json.list(Json.map("type", "input_text", "text", text)) : text;
+        private Object parts(String text, byte[]... jpgs) {
+            List<Object> l = new ArrayList<Object>(); if (eyes && jpgs != null) for (byte[] j : jpgs) if (j != null) l.add(picture(j));
+            if (l.isEmpty()) return m.wire == RESPONSES ? Json.list(Json.map("type", "input_text", "text", text)) : text;
+            l.add(0, Json.map("type", m.wire == RESPONSES ? "input_text" : "text", "text", text)); return l;
+        }
+        private Object picture(byte[] jpg) {
             String b = Base64.getEncoder().encodeToString(jpg), url = "data:image/jpeg;base64," + b;
-            return m.wire == CLAUDE ? Json.list(Json.map("type", "text", "text", text), Json.map("type", "image", "source", Json.map("type", "base64", "media_type", "image/jpeg", "data", b)))
-                : m.wire == RESPONSES ? Json.list(Json.map("type", "input_text", "text", text), Json.map("type", "input_image", "image_url", url, "detail", "high")) : Json.list(Json.map("type", "text", "text", text), Json.map("type", "image_url", "image_url", Json.map("url", url)));
+            return m.wire == CLAUDE ? Json.map("type", "image", "source", Json.map("type", "base64", "media_type", "image/jpeg", "data", b)) : m.wire == RESPONSES ? Json.map("type", "input_image", "image_url", url, "detail", "high") : Json.map("type", "image_url", "image_url", Json.map("url", url));
         }
         /** What came of the calls of the last reply: one text for each, the picture belongs to the first. */
-        void results(List<Call> calls, List<String> texts, byte[] jpg) {
-            if (m.wire == CLAUDE) { List<Object> l = new ArrayList<Object>(); for (int i = 0; i < calls.size(); i++) l.add(Json.map("type", "tool_result", "tool_use_id", calls.get(i).id, "content", parts(texts.get(i), i == 0 ? jpg : null))); said.add(Json.map("role", "user", "content", l)); return; }
+        void results(List<Call> calls, List<String> texts, byte[]... jpgs) {
+            if (m.wire == CLAUDE) { List<Object> l = new ArrayList<Object>(); for (int i = 0; i < calls.size(); i++) l.add(Json.map("type", "tool_result", "tool_use_id", calls.get(i).id, "content", parts(texts.get(i), i == 0 ? jpgs : new byte[0][]))); said.add(Json.map("role", "user", "content", l)); return; }
             for (int i = 0; i < calls.size(); i++) said.add(m.wire == RESPONSES ? Json.map("type", "function_call_output", "call_id", calls.get(i).id, "output", texts.get(i)) : Json.map("role", "tool", "tool_call_id", calls.get(i).id, "content", texts.get(i)));
-            if (jpg != null && eyes) user("The screen now:", jpg);
+            if (eyes && jpgs != null) for (byte[] j : jpgs) if (j != null) { said.add(Json.map("role", "user", "content", parts(jpgs.length > 1 ? "You, and the screen now:" : "The screen now:", jpgs))); break; }
         }
         /** Ends the connection, from any thread. */
         void hangUp() { over = true; HttpURLConnection c = line; if (c != null) new Thread(c::disconnect, "MiraHangsUp").start(); }

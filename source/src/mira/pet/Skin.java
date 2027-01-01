@@ -176,10 +176,15 @@ public final class Skin {
     }
     /** A button: the one that matters is red, the others are pale. */
     static final class Pill extends Press {
-        final String text; final boolean main;
+        private String text; final boolean main;
+        private Color rest = MIST;
+        void text(String s) { text = s; repaint(); }
+        /** For one that stands on a card: a pale one would not be seen there. */
+        Pill card() { rest = Color.WHITE; return this; }
+        String says() { return text; }
         Pill(String text, boolean main, Runnable run) { super(run, null); this.text = text; this.main = main; setFont(title(13)); setPreferredSize(new Dimension(getFontMetrics(getFont()).stringWidth(text) + px(30), px(32))); }
         @Override void draw(Graphics2D g, int w, int h) {
-            g.setColor(main ? over ? RIBBON_DARK : RIBBON : lit(MIST)); g.fill(box(0, 0, w, h, 9 * S));
+            g.setColor(main ? over ? RIBBON_DARK : RIBBON : !over && !down ? rest : lit(MIST)); g.fill(box(0, 0, w, h, 9 * S));
             g.setFont(getFont()); g.setColor(main ? Color.WHITE : NAVY); String s = fit(text, g.getFontMetrics(), w - px(12)); words(g, s, (w - g.getFontMetrics().stringWidth(s)) / 2.0, 0, h);
         }
     }

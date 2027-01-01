@@ -37,6 +37,8 @@ final class Hands {
         boolean GetCursorPos(int[] p);
         Pointer GetForegroundWindow();
         boolean SetForegroundWindow(Pointer w);
+        Pointer GetAncestor(Pointer w, int which);
+        void SwitchToThisWindow(Pointer w, boolean how);
         boolean ShowWindow(Pointer w, int how);
         boolean PostMessageW(Pointer w, int what, Pointer a, Pointer b);
         int GetClassNameW(Pointer w, char[] t, int n);
@@ -61,24 +63,30 @@ final class Hands {
         boolean GdiFlush();
     }
     /** windows/eyes.cpp */
-    private interface Eyes extends com.sun.jna.Library {
+    interface Eyes extends com.sun.jna.Library {
         Eyes I = (Eyes) Native.loadLibrary(new File("lib/eyes.dll").getAbsolutePath(), Eyes.class);
         int look(Pointer window, int words, char[] to, int room);
         int what(int x, int y, int typing, char[] to, int room);
         int named(Pointer window, char[] sort, char[] to, int room);
+        int belongs(Pointer window, char[] to, int room);
+        int sounds(int microphones, char[] to, int room);
     }
 
     // ------------------------------------------------------------------ for the tests: nothing real is touched
 
     static volatile java.util.function.Consumer<String> mock;
     static volatile List<Win> mockWindows; static volatile List<Thing> mockThings; static volatile Thing mockWhat; static volatile Point mockUser;
-    private static boolean told(String s) { java.util.function.Consumer<String> c = mock; if (c == null) return false; c.accept(s); return true; }
+    static boolean told(String s) { java.util.function.Consumer<String> c = mock; if (c == null) return false; c.accept(s); return true; }
 
     // ------------------------------------------------------------------ what there is
 
     /** Something one can click, as Windows names it. */
     static final class Thing { int id; final String kind, name; final Rectangle r; final boolean secret; Thing(String kind, String name, Rectangle r, boolean secret) { this.kind = kind; this.name = name; this.r = r; this.secret = secret; } }
-    static final class Win { int id; final Pointer w; final String title, app, sort; final Rectangle r; final boolean hidden, secret; Win(Pointer w, String title, String app, String sort, Rectangle r, boolean hidden) { this.w = w; this.title = title; this.app = app; this.sort = sort; this.r = r; this.hidden = hidden; secret = Desktop.blacklisted(title) || veiled(w, app); } }
+    static final class Win { int id; final Pointer w; final String title, app, sort; final Rectangle r; final boolean hidden, secret; Win(Pointer w, String title, String app, String sort, Rectangle r, boolean hidden) { this.w = w; this.title = title; this.app = app; this.sort = sort; this.r = r; this.hidden = hidden; secret = Desktop.blacklisted(title) || veiled(w, app); }
+        private String whose;
+        /** The program as the taskbar knows it: tells a website in its own window from the browser that shows it. "" when the window does not say. */
+        String id() { if (whose == null) { whose = ""; if (w == null) whose = sort.startsWith("id:") ? sort.substring(3) : ""; else try { char[] to = new char[300]; int n = Eyes.I.belongs(w, to, to.length); if (n > 0) whose = new String(to, 0, n); } catch (Throwable t) { } } return whose; }
+        boolean is(Win o) { return o == this || o != null && w != null && w.equals(o.w); } }
 
     /** What she saw. Places are told to the model in the pixels of the picture: k of them for one on the screen. */
     static final class Look {
@@ -87,7 +95,7 @@ final class Hands {
         Point real(double x, double y) { return new Point((int) Math.round(screen.x + Math.max(0, Math.min(screen.width - 1, x / k))), (int) Math.round(screen.y + Math.max(0, Math.min(screen.height - 1, y / k)))); }
         String words(boolean eyes) {
             StringBuilder b = new StringBuilder("Screen " + nr + " of " + of + ", " + (int) Math.round(screen.width * k) + " x " + (int) Math.round(screen.height * k) + " pixels.\nWindows:\n");
-            for (Win w : windows) b.append("  w").append(w.id).append(w == front ? " (in front) " : w.hidden ? " (minimized) " : " ").append(w.secret ? "a private window, not yours to see or touch" : '"' + cut(w.title, 90) + '"' + (w.app.isEmpty() ? "" : " - " + w.app)).append('\n');
+            for (Win w : windows) b.append("  w").append(w.id).append(w == front ? " (in front) " : w.hidden ? " (minimized) " : " ").append(w.secret ? "a private window, not yours to see or touch" : Apps.tells(w)).append('\n');
             if (windows.isEmpty()) b.append("  none\n");
             if (things.isEmpty()) b.append(front != null && !front.secret ? "This window does not tell what is in it" + (eyes ? ", use the picture.\n" : ".\n") : "");
             else { b.append("In the window in front (number, kind, name, middle):\n"); for (Thing t : things) b.append("  ").append(t.id).append(' ').append(t.kind).append(t.name.isEmpty() ? "" : " \"" + t.name + '"').append(t.secret ? " (password)" : "").append(" @ ").append(px(t.r.getCenterX())).append(',').append(py(t.r.getCenterY())).append('\n'); }
@@ -126,19 +134,26 @@ final class Hands {
         try { char[] c = new char[1024]; IntByReference n = new IntByReference(c.length); return Kernel32.INSTANCE.QueryFullProcessImageName(h, 0, c, n) ? new File(new String(c, 0, n.getValue())).getName().replaceFirst("(?i)\\.exe$", "") : ""; } finally { Kernel32.INSTANCE.CloseHandle(h); }
     }
 
-    private static volatile Pointer last;
-    /** The window the user works in: when her own little bar is in front, the one before. */
-    static Pointer front() {
-        if (mock != null) return null; Pointer f = U.I.GetForegroundWindow();
-        if (f != null && !ours(f)) { String t = sort(f); if (!t.equals("Shell_TrayWnd") && !t.equals("Progman") && !t.equals("WorkerW")) last = f; return f; }
-        return last != null && Reach.Win.U.I.IsWindow(last) ? last : null;
+    /** The window the user works in: the one in front, and when that is her own little bar or the taskbar, the one that was before. Null: none. */
+    static Win top(List<Win> l) {
+        Pointer f = mock != null ? null : U.I.GetForegroundWindow(); Win any = null, first = null;
+        for (Win w : l) { if (w.hidden) continue; if (f != null && f.equals(w.w)) return w; if (any == null) any = w; if (first == null && (w.w == null || (Reach.Win.U.I.GetWindowLongW(w.w, -20) & 8) == 0)) first = w; }
+        return first != null ? first : any;                                    // Windows keeps them in the order they were used; those pinned on top say nothing about that
     }
-    /** Brings it in front of the others. */
-    static void raise(Pointer w) {
-        if (mock != null || w == null) return; if (Reach.Win.U.I.IsIconic(w)) U.I.ShowWindow(w, 9);
-        if (w.equals(U.I.GetForegroundWindow())) return; mouse(0x0001, 0);                                    // Windows only lets the program do that which gave the last input
-        U.I.SetForegroundWindow(w); for (int i = 0; i < 20 && !w.equals(U.I.GetForegroundWindow()); i++) rest(20);
+    static Win top() { return top(windows()); }
+    /** Nobody's window has the keys: her own bar, the taskbar or the desktop is in front. A menu of a program is not meant, it would close. */
+    static boolean idle() { if (mock != null) return true; Pointer f = U.I.GetForegroundWindow(); return f == null || ours(f) || sort(f).matches("Shell_(Secondary)?TrayWnd|Progman|WorkerW"); }
+    /** Brings it in front of the others. False: Windows does not let her. */
+    static boolean raise(Pointer w) {
+        if (told("raise") || w == null) return true; if (Reach.Win.U.I.IsIconic(w)) U.I.ShowWindow(w, 9);
+        for (int k = 0; k < 3; k++) {
+            if (leads(w)) return true; if (k == 2) { U.I.ShowWindow(w, 6); U.I.ShowWindow(w, 9); } mouse(0x0001, 0);                   // Windows only lets the program do that which gave the last input
+            if (k == 1) U.I.SwitchToThisWindow(w, true); else U.I.SetForegroundWindow(w); for (int i = 0; i < 20 && !leads(w); i++) rest(20);
+        }
+        return leads(w);
     }
+    /** It is in front, or a dialog of its own is. */
+    private static boolean leads(Pointer w) { Pointer f = U.I.GetForegroundWindow(); return f != null && (w.equals(f) || w.equals(U.I.GetAncestor(f, 3))); }
     static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
 
     static List<Rectangle> screens() {
@@ -147,8 +162,7 @@ final class Hands {
 
     /** nr 0: the screen with the window in front. */
     static Look look(int nr, boolean eyes) {
-        Look l = new Look(); List<Rectangle> s = screens(); l.of = s.size(); l.windows = windows(); Pointer f = front();
-        for (Win w : l.windows) if (!w.hidden && (f == null ? l.front == null : w.w.equals(f))) l.front = w;
+        Look l = new Look(); List<Rectangle> s = screens(); l.of = s.size(); l.windows = windows(); l.front = top(l.windows);
         int at = nr - 1; if (at < 0 || at >= s.size()) { at = 0; if (l.front != null) for (int i = 0; i < s.size(); i++) if (s.get(i).contains(l.front.r.getCenterX(), l.front.r.getCenterY())) at = i; }
         l.screen = s.get(at); l.nr = at + 1; l.k = size(l.screen.width, l.screen.height);
         if (l.front != null && !l.front.secret) l.things = things(l.front.w, l.screen, eyes ? 110 : 190, !eyes);
@@ -281,36 +295,6 @@ final class Hands {
     /** As if the user had clicked on the cross: a program with something not saved asks first. */
     static void close(Win w) { if (!told("close " + w.title)) U.I.PostMessageW(w.w, 0x0010, null, null); }
 
-    private static List<String[]> apps;
     /** Nothing is kept when advanced mode is over. */
-    static synchronized void free() { apps = null; last = null; put = null; veils.clear(); }
-    static List<String[]> mockApps;
-    /** Every program of the start menu: name and number. */
-    static synchronized List<String[]> apps() {
-        if (mockApps != null) return mockApps; if (apps != null) return apps;
-        List<String[]> l = new ArrayList<String[]>();
-        try {
-            Process p = new ProcessBuilder(System.getenv("SystemRoot") + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ForEach-Object { $_.Name + [char]9 + $_.AppID }").redirectErrorStream(true).start(); p.getOutputStream().close();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) { for (String s; (s = r.readLine()) != null; ) { String[] a = s.split("\t"); if (a.length == 2) l.add(a); } }
-        } catch (Exception e) { log.log(Level.WARNING, "apps", e); }
-        if (!l.isEmpty()) apps = l; return l;
-    }
-    /** The one that is meant, or null. */
-    static String[] app(String name) {
-        String n = plain(name); if (n.isEmpty()) return null; String[] best = null; int most = 0;
-        for (String[] a : apps()) { String s = plain(a[0]); int fits = s.equals(n) ? 100 : s.startsWith(n + " ") ? 80 : s.endsWith(" " + n) ? 70 : (" " + s + " ").contains(" " + n + " ") ? 60 : n.startsWith(s + " ") || n.endsWith(" " + s) ? 50 : n.length() > 3 && s.contains(n) ? 40 : 0; if (s.matches(".*\\b(uninstall|help|readme|website|documentation|safe mode)\\b.*") && fits < 100) fits = Math.min(fits, 5); if (fits > most || fits == most && fits > 0 && s.length() < plain(best[0]).length()) { most = fits; best = a; } }
-        return best;
-    }
-    private static String plain(String s) { return s.toLowerCase(Locale.ROOT).replaceAll("\\.exe$", "").replaceAll("[^\\p{L}\\p{N}+#]+", " ").trim(); }
-    static final List<String> FOLDERS = Arrays.asList("desktop", "documents", "downloads", "pictures", "music", "videos");
-    /** A website, a folder or a program. Null: it opens; else what is wrong. */
-    static String open(String what) throws Exception {
-        String s = what.trim(), low = s.toLowerCase(Locale.ROOT);
-        if (low.matches("(https?://)?([\\p{L}\\p{N}-]+\\.)+\\p{L}{2,}([/:?#].*)?") && !low.endsWith(".exe") && app(s) == null) { java.net.URI u = new java.net.URI(low.startsWith("http") ? s.replace(" ", "%20") : "https://" + s.replace(" ", "%20")); if (!told("browse " + u)) java.awt.Desktop.getDesktop().browse(u); return null; }
-        if (low.matches("^[a-z][a-z0-9+.-]+:.*") && !low.matches("^[a-z]:.*")) return "Only websites that begin with https:// or http:// can be opened like this.";
-        if (FOLDERS.contains(low)) { if (!told("folder " + low)) new ProcessBuilder("explorer.exe", "shell:" + (low.equals("documents") ? "Personal" : low.equals("pictures") ? "My Pictures" : low.equals("music") ? "My Music" : low.equals("videos") ? "My Video" : s)).start(); return null; }
-        if (low.matches("^[a-z]:[\\\\/].*")) { File f = new File(s); if (!f.isDirectory()) return "Only folders can be opened by their path. Open the folder and click on the file."; if (!told("folder " + s)) new ProcessBuilder("explorer.exe", f.getCanonicalPath()).start(); return null; }
-        String[] a = app(s); if (a == null) { StringBuilder b = new StringBuilder("There is no program \"" + s + "\" here. These are installed: "); int n = 0; for (String[] x : apps()) { if (n++ > 140) break; b.append(n > 1 ? ", " : "").append(x[0]); } return b.toString(); }
-        if (!told("app " + a[0])) new ProcessBuilder("explorer.exe", "shell:AppsFolder\\" + a[1]).start(); return null;
-    }
+    static synchronized void free() { put = null; veils.clear(); Apps.free(); }
 }

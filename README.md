@@ -16,6 +16,8 @@ Right-click her and choose "Advanced mode", and Mira gets a brain. Type into the
 
 You need an API key from one of these: Gemini, ChatGPT, Claude, DeepSeek, OpenRouter, Grok, Mistral or Groq. Any other service with an OpenAI-compatible address works too, and so does Ollama, which runs on your own PC and needs no key. Enter it under Settings, Advanced mode. What it costs is between you and that service.
 
+She can't hear you? Settings, Sound: choose the microphone there, or press "Find mine" and talk, and she picks the one that hears you best.
+
 She asks before she deletes, sends or buys something (or not, if you choose "Always allow"), never types passwords, and does not look at password managers or private browser windows. Move the mouse and it is yours again. Press Esc and she stops.
 
 An AI can be wrong. Keep an eye on her when it matters.
@@ -31,7 +33,7 @@ Without advanced mode nothing about you or your screen leaves your PC. Mira uses
 
 In advanced mode, when you ask her something:
 
-- **The AI you chose** gets your words, the last few things you both said, what she remembers about you, the titles of your open windows and, when she needs to look, a picture of the screen and the names of the buttons in the window in front. Nothing goes to anybody else, and nothing is sent while you do not ask.
+- **The AI you chose** gets your words, the last few things you both said, what she remembers about you, the titles of your open windows, the names of the programs on your PC (so she knows what to open) and, when she needs to look, a picture of the screen and the names of the buttons in the window in front. Nothing goes to anybody else, and nothing is sent while you do not ask.
 - **Your voice** stays on your PC. It is turned into text there, by [TinyASR](https://github.com/dkaraush/tinyasr). The first time, its voice file (about 40 MB) comes from Hugging Face.
 - **Your API keys** are kept on your PC, encrypted by Windows for your account.
 

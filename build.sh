@@ -14,7 +14,7 @@ jar cfm app/Mira.jar source/MANIFEST.MF -C build/classes .
 
 MSYS_NO_PATHCONV=1 "$RC" /nologo /c65001 /d "VER_NUM=$(echo "$V" | tr . ,),0" /d "VER_TEXT=\"$V\"" /fo build/mira.res windows/mira.rc
 clang -O2 -municode -I "$JDK/include" -I "$JDK/include/win32" -o app/Mira.exe windows/launcher.c build/mira.res -luser32 -lshell32 -Xlinker /subsystem:windows
-clang++ -O2 -std=c++17 -D_WIN32_WINNT=0x0A00 -DUNICODE -shared -fms-runtime-lib=static -o app/lib/eyes.dll windows/eyes.cpp -lole32 -loleaut32 -luser32; rm -f app/lib/eyes.lib app/lib/eyes.exp
+clang++ -O2 -std=c++17 -D_WIN32_WINNT=0x0A00 -DUNICODE -shared -fms-runtime-lib=static -o app/lib/eyes.dll windows/eyes.cpp -lole32 -loleaut32 -luser32 -lshell32; rm -f app/lib/eyes.lib app/lib/eyes.exp
 echo "Mira $V built"
 [ "$1" = setup ] || exit 0
 MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Qp "/DVersion=$V" windows/setup.iss

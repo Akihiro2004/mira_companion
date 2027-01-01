@@ -2,6 +2,9 @@
    A program that does not answer cannot hold her up: every question has a time limit. All places are in the pixels the caller counts in. */
 #include <windows.h>
 #include <uiautomation.h>
+#include <shellapi.h>
+#include <propsys.h>
+#include <mmdeviceapi.h>
 #include <cstdio>
 #include <initializer_list>
 #include <cwchar>
@@ -94,4 +97,21 @@ extern "C" __declspec(dllexport) int __cdecl named(HWND window, const wchar_t *s
     if (c && SUCCEEDED(root->FindFirst(TreeScope_Descendants, c, &e))) { n = 0; BSTR b = nullptr; if (e && SUCCEEDED(e->get_CurrentName(&b)) && b) { wcsncpy_s(to, room, b, _TRUNCATE); n = (int) wcslen(to); } SysFreeString(b); }
     for (IUnknown *x : {(IUnknown *) e, (IUnknown *) c, (IUnknown *) root}) if (x) x->Release();
     return n;
+}
+
+/* The program a window belongs to as the taskbar knows it ("" when it does not say): a website in its own window has another one than its browser. */
+static int text(IPropertyStore *s, const PROPERTYKEY &k, wchar_t *to, int room) { PROPVARIANT v; PropVariantInit(&v); int n = 0; to[0] = 0; if (SUCCEEDED(s->GetValue(k, &v)) && v.vt == VT_LPWSTR && v.pwszVal) { wcsncpy_s(to, room, v.pwszVal, _TRUNCATE); n = (int) wcslen(to); } PropVariantClear(&v); return n; }
+extern "C" __declspec(dllexport) int __cdecl belongs(HWND window, wchar_t *to, int room) {
+    Com com; IPropertyStore *s = nullptr; if (room < 1 || FAILED(SHGetPropertyStoreForWindow(window, IID_PPV_ARGS(&s)))) return -1;
+    static const PROPERTYKEY id = {{0x9F4C2855, 0x9F79, 0x4B39, {0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}}, 5}; int n = text(s, id, to, room); s->Release(); return n;
+}
+
+/* The microphones (or speakers) that are connected, one a line; before them the one Windows uses by itself. */
+extern "C" __declspec(dllexport) int __cdecl sounds(int microphones, wchar_t *to, int room) {
+    Com com; IMMDeviceEnumerator *e = nullptr; if (room < 400 || FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&e)))) return -1;
+    static const PROPERTYKEY name = {{0xA45C254E, 0xDF1C, 0x4EFD, {0x80, 0x20, 0x67, 0xD1, 0x46, 0xA8, 0x50, 0xE0}}, 14}; EDataFlow way = microphones ? eCapture : eRender; int at = 0;
+    auto line = [&](IMMDevice *d) { IPropertyStore *s = nullptr; if (d && SUCCEEDED(d->OpenPropertyStore(STGM_READ, &s))) { at += text(s, name, to + at, 250); s->Release(); } to[at++] = L'\n'; to[at] = 0; if (d) d->Release(); };
+    IMMDevice *usual = nullptr; e->GetDefaultAudioEndpoint(way, eConsole, &usual); line(usual);
+    IMMDeviceCollection *all = nullptr; UINT n = 0; if (SUCCEEDED(e->EnumAudioEndpoints(way, DEVICE_STATE_ACTIVE, &all)) && all) { all->GetCount(&n); for (UINT i = 0; i < n && room - at > 260; i++) { IMMDevice *d = nullptr; if (SUCCEEDED(all->Item(i, &d)) && d) line(d); } all->Release(); }
+    e->Release(); return at;
 }
