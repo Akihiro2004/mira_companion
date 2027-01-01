@@ -23,9 +23,11 @@ public class Act extends ActionBase {
     @Override protected void tick() throws LostGroundException, VariableException {
         Mascot m = this.getMascot(); Acts.Part p = Acts.step(m);
         if (p == null) { over = true; return; }
-        if (p.clip != shown) { shown = p.clip; from = this.getTime(); clips.get(shown).ahead(m); }
-        clips.get(shown).next(m, p.frame >= 0 ? p.frame : this.getTime() - from);
+        if (p.clip != shown) { shown = p.clip; from = this.getTime(); clip().ahead(m); }
+        clip().next(m, p.frame >= 0 ? p.frame : this.getTime() - from);
     }
+
+    private Animation clip() { Animation a = shown < clips.size() ? clips.get(shown) : mira.pet.Poses.get(shown); return a == null ? clips.get(0) : a; }
 
     @Override public boolean hasNext() throws VariableException { return !over && super.hasNext(); }
 }

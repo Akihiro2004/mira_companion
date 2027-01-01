@@ -18,7 +18,7 @@ public final class Desktop {
     static volatile Long mockIdle = null;
 
     /** Windows she never looks into. */
-    private static final String[] PRIVATE = {"incognito", "inprivate", "private browsing", "password", "proton pass", "bitwarden", "keepass"};
+    private static final String[] PRIVATE = {"incognito", "inprivate", "private browsing", "password", "proton pass", "bitwarden", "keepass", "lastpass", "dashlane", "nordpass", "enpass"};
     static boolean blacklisted(String title) {
         String low = title.toLowerCase(Locale.ROOT);
         for (String k : PRIVATE) if (low.contains(k)) return true;

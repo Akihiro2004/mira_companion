@@ -49,6 +49,7 @@ final class MenuPanel extends Skin.Card {
         else for (final JMenuItem i : new JMenuItem[]{come, pause, bye}) foot.add(new Skin.Pill(i.getText(), false, () -> { close.run(); i.doClick(0); }));
         JPanel home = clear(new BorderLayout(0, Skin.px(10)));
         if (Games.on() || Toys.any()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(Games.on() ? new Skin.Pill("Stop the game", false, () -> { close.run(); Games.stop(); }) : new Skin.Pill(Food.only() ? Ui.SNACKS_AWAY : Toys.CLEAR, false, () -> { close.run(); Toys.away(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
+        if (!Focus.on()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(new Skin.Pill(Advanced.on() ? Advanced.STOP : Advanced.START, false, () -> { close.run(); Advanced.turn(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
         if (Cookie.littered() && !Focus.on()) { JPanel two = clear(new BorderLayout(0, Skin.px(8))); two.add(new Skin.Pill(Cookie.CLEAR, false, () -> { close.run(); Cookie.away(); }), BorderLayout.NORTH); two.add(foot, BorderLayout.SOUTH); foot = two; }
         home.add(me.feel, BorderLayout.NORTH); home.add(grid, BorderLayout.CENTER); home.add(foot, BorderLayout.SOUTH);
         me.show(home);

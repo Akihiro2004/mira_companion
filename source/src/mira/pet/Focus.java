@@ -34,7 +34,7 @@ public final class Focus {
     static int left() { return on() ? (int) Math.max(1, Math.ceil((until - System.currentTimeMillis()) / (double) minute)) : 0; }
 
     static void start(int minutes, Mascot m) {
-        final boolean always = minutes == ALWAYS;
+        final boolean always = minutes == ALWAYS; if (Advanced.on()) Advanced.stop();
         if (!always) last = minutes <= 0 ? USUAL : Math.min(240, minutes);
         close(); rest = 0;
         Brain.stopDancing();

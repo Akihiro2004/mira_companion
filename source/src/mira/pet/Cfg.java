@@ -22,6 +22,7 @@ public final class Cfg {
         put("ToySounds", "true", "ToysAlone", "true", "BestBall", "0", "BestBalloon", "0", "BestCatch", "0", "BestSneak", "0", "BestStars", "0");
         put("SitInWindows", "true", "SitOnUi", "true", "MusicDance", "true", "Lonely", "true", "LockRest", "true", "HideFullscreen", "true");
         put("SnackSounds", "true", "FireworkSounds", "true", "RemindSound", "true", "FocusAlways", "false", "FocusSight", "true", "UpdateCheck", "true", "UpdateSkip", "", "TimeOfDay", "true", "Weather", "true", "Wishes", "true", "WeatherCity", "", "Met", "", "NewYear", "", "Autostart", "false");
+        put("Maker", "gemini", "CallsYou", "", "VoiceLanguage", "en", "BarAt", "", "AdvancedStart", "false", "Words", "captions", "WordSize", "15", "AskFirst", "true");
     }
     private static void put(String... kv) { for (int i = 0; i < kv.length; i += 2) DEFAULTS.put(kv[i], kv[i + 1]); }
 

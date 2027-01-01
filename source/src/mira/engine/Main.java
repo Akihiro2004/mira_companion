@@ -106,6 +106,7 @@ public class Main {
         manager.start();
         Brain.start();
         mira.pet.Gate.open(this::come, this::exit);
+        if (Cfg.on("AdvancedStart")) mira.pet.Advanced.start();
     }
 
     /** conf/name.properties. */
@@ -149,8 +150,8 @@ public class Main {
         if (form != null) form.dispose();
         final boolean there = manager.getCount() > 0;
         if (Focus.on()) form = Menus.trayForm(frame, new String[]{Menus.MAIN, "Come here", "Settings", "Goodbye"}, new Runnable[]{Focus::stopNow, null, null, this::exit});
-        else form = Menus.trayForm(frame, new String[]{there ? "Come here" : "Come out", "Bring windows back", Cookie.CLEAR, "Settings", manager.isPaused() ? "Resume" : "Pause", "Goodbye"},
-            new Runnable[]{this::come, () -> Reach.restore(NativeFactory.getInstance().getEnvironment()), Cookie.littered() ? Cookie::away : null, Ui::showSettings, manager::togglePauseAll, this::exit});
+        else form = Menus.trayForm(frame, new String[]{there ? "Come here" : "Come out", "Bring windows back", Cookie.CLEAR, mira.pet.Advanced.on() ? mira.pet.Advanced.STOP : mira.pet.Advanced.START, "Settings", manager.isPaused() ? "Resume" : "Pause", "Goodbye"},
+            new Runnable[]{this::come, () -> Reach.restore(NativeFactory.getInstance().getEnvironment()), Cookie.littered() ? Cookie::away : null, mira.pet.Advanced::turn, Ui::showSettings, manager::togglePauseAll, this::exit});
         Rectangle s = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         form.setLocation(Math.max(s.x, Math.min(x - form.getWidth() / 2, s.x + s.width - form.getWidth())), Math.max(s.y, Math.min(y, s.y + s.height) - form.getHeight()));
         form.setVisible(true);

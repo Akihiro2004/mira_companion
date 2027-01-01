@@ -27,6 +27,8 @@ public class ImagePairs {
         return imagePairs.containsKey(filename);
     }
 
+    public static void drop(String start) { imagePairs.keySet().removeIf(k -> k.startsWith(start)); }
+
     public static void clear() {
         imagePairs.clear();
     }

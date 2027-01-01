@@ -9,5 +9,7 @@ Parts by others, changed for Mira in 2026:
 - Engine: Shimeji-ee and Shimeji by Yuki Yamada, see engine.txt
 - hqx-java picture scaling by Maxim Stepin, Cameron Zemek, Tamme Schichler and A. Eduardo García, LGPL-3.0
 - Java Native Access (JNA), Apache License 2.0
+- TinyASR voice recognition by dkaraush, Apache License 2.0, unchanged, see tinyasr.txt
 - Eclipse Temurin (Java 8), GPL-2.0 with Classpath Exception, see jre\LICENSE
+Some ideas for the advanced mode came from OpenSky by Saad Kamal, MIT License.
 The source code is in the GitHub repository this program was released from.

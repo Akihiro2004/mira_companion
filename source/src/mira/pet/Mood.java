@@ -15,7 +15,7 @@ final class Mood {
     static {
         put("pat", 6, 1.2, -25); put("click", 1.5, .3, -10); put("clicks", -2, 0, -5); put("annoyed", -6, -.6, 0); put("carried", 1, .1, -10); put("thrown", -8, -1.5, -10); put("sulks", -15, -1, 0);
         put("snack", 5, .6, -18); put("cookie", 5, .6, -18); put("stolen", -5, -.4, 0); put("shares", 4, .5, -15);
-        put("toy", 4, .6, -30); put("own toy", 2, 0, -25); put("game", 2, .3, -35); put("won", 7, .7, -30); put("lost", 2, .4, -20); put("five", 6, .8, -30); put("found", 5, .8, -35); put("hides", 3, .4, -30);
+        put("talk", 2, .5, -20); put("toy", 4, .6, -30); put("own toy", 2, 0, -25); put("game", 2, .3, -35); put("won", 7, .7, -30); put("lost", 2, .4, -20); put("five", 6, .8, -30); put("found", 5, .8, -35); put("hides", 3, .4, -30);
         put("dance", 5, .3, -25); put("alone dance", 6, 0, -45); put("photo", 4, .5, -15); put("fireworks", 7, .6, -35); put("focus", 4, .8, 0); put("back", 6, .5, -30); put("wish", 9, 1.6, -30); put("weather", 3, .3, -10); put("ignored", -4, -.3, 0);
     }
     /** Something has happened. */

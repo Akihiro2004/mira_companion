@@ -111,6 +111,7 @@ final class Settings {
         buildDayPage();
         buildSoundPage();
         buildRemindPage();
+        brains = page(ADVANCED, "Advanced mode", "Mira thinks with an AI of your choice, talks with you and works on your PC.");
         side.add(Box.createVerticalGlue());
 
         JPanel south = new JPanel(new BorderLayout());
@@ -150,6 +151,7 @@ final class Settings {
             Cfg.set(k, v);
         }
         if (!city.equals(Cfg.get("WeatherCity"))) Weather.again();
+        for (Runnable r : saving) r.run();
         Cfg.store(); Gate.autostart(Cfg.on("Autostart"));
         if (engine) mira.engine.Extras.engineSettingsChanged(images);
         d.dispose();
@@ -201,7 +203,14 @@ final class Settings {
 
     List<SideItem> sideItems() { return sideItems; }
     JDialog window() { return d; }
+    static final String ADVANCED = "Advanced";
+    /** Filled when somebody opens it: in light mode nothing of it is loaded. */
+    private JPanel brains;
+    private final List<Runnable> saving = new ArrayList<Runnable>();
+    void saving(Runnable r) { saving.add(r); }
+    void keep(String key, Supplier<String> get, Runnable reset) { reg(key, get, reset); }
     void select(String name) {
+        if (name.equals(ADVANCED) && brains != null) { JPanel p = brains; brains = null; collecting = pageKeys.get(ADVANCED); new Brains(this, p); }
         currentPage = name;
         cards.show(pages, name);
         for (SideItem s : sideItems) s.repaint();
@@ -276,7 +285,7 @@ final class Settings {
             JPanel left = new JPanel();
             left.setOpaque(false);
             left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
-            int room = ROOM - control.getPreferredSize().width;                                  // in HTML "1px" is 1.3 pixels
+            int room = ROOM - Skin.px(24) - control.getPreferredSize().width;                                  // in HTML "1px" is 1.3 pixels
             JLabel l = new JLabel(label);
             l.setFont(ui(Font.PLAIN, 14)); l.setForeground(TEXT);
             if (l.getPreferredSize().width > room - 6) l.setText("<html><div style='width:" + (int) ((room - 6) / 1.3) + "px'>" + label + "</div></html>");

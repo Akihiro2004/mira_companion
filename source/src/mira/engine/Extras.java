@@ -71,7 +71,9 @@ public final class Extras {
     }
 
     public static String level() { return levelCache; }
-    public static boolean isClickThrough() { return clickThroughCache; }
+    /** For the moment in which she clicks something herself. */
+    public static volatile boolean passing = false;
+    public static boolean isClickThrough() { return clickThroughCache || passing; }
 
     public static double weight(String name, int frequency, String previousName) {
         if (frequency <= 0 || name == null) return Math.max(0, frequency);

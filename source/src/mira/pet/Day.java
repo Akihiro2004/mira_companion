@@ -67,7 +67,7 @@ final class Day {
         sky = now + 720000 + Brain.rnd.nextInt(600000);
         if (Acts.start(m, "Play", new Sky(k == Weather.SNOW))) { Mood.feel(m, "weather"); Toys.tell("weather " + k); if (k == Weather.STORM) Brain.later(42000, () -> Brain.act(m, "ChaseMouse")); }
     }
-    static void says(Mascot m, String what, double seconds) { Point p = m.getAnchor(); double s = Toys.size(); Toys.add(new Word(what, p.x, p.y - 128 * s, Cookie.area(m), seconds) { @Override void fly(double dt) { age += dt; if (age >= life) { leaves = true; fade = 0; } Point q = m.getAnchor(); double h = half() * s; x = Math.max(a.x + h, Math.min(a.x + a.width - h, q.x)); y = q.y - 130 * s; } }); }
+    static void says(Mascot m, String what, double seconds) { if (Advanced.on()) { if (Speech.shown() == null) Speech.say(m, what, true); return; } Point p = m.getAnchor(); double s = Toys.size(); Toys.add(new Word(what, p.x, p.y - 128 * s, Cookie.area(m), seconds) { @Override void fly(double dt) { age += dt; if (age >= life) { leaves = true; fade = 0; } Point q = m.getAnchor(); double h = half() * s; x = Math.max(a.x + h, Math.min(a.x + a.width - h, q.x)); y = q.y - 130 * s; } }); }
 
     /** Stretches when she has just got up, then hops and waves with both arms. */
     static final class Hello extends Mover {

@@ -205,7 +205,7 @@ public final class Toys {
         }
         int alpha = (int) (255 * Math.max(0, Math.min(1, t.fade)));
         t.win.present(anew ? t.px : null, size, size, left, top, alpha);
-        if (!t.seen) { t.seen = true; java.awt.Component c = t.w.asComponent(); if (!c.isVisible()) { c.setBounds(left, top, size, size); c.setVisible(true); } t.win.present(t.px, size, size, left, top, alpha); }
+        if (!t.seen) { t.seen = true; java.awt.Component c = t.w.asComponent(); if (!c.isVisible()) { c.setBounds(left, top, size, size); c.setVisible(true); } t.win.present(t.px, size, size, left, top, alpha); if (t instanceof Touch.Under) ((Touch.Under) t).sinks(); }
     }
     static Graphics2D pen(BufferedImage i) { Graphics2D g = i.createGraphics(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC); g.setStroke(new BasicStroke((float) LINE, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); return g; }
     private static void make(final Toy t, int size) {
