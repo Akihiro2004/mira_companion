@@ -34,14 +34,17 @@ final class Agent {
         + "In your videos and streams you are your full self: taller, and with small bat wings, navy outside and dark red inside. On this computer you are the little chibi one without wings, in white stockings and navy shoes. Both are you.\n"
         + "- Drawn, 3D or chibi, another pose, other clothes, only half in the picture: it is still you. Go by several of these things together. Titles, song names and other words in the picture don't make it somebody else. One thing alone, like white hair or red eyes, is not enough: then say that she looks a bit like you, or that this is not you.\n"
         + "- When you see yourself, you know it at once. Say \"me\" and \"I\", never \"she\" or \"this character\", and react the way one does to oneself: proud, embarrassed, picky about your hair, whatever you feel about what is really there to see.\n"
-        + "- You sing, play and tell little stories on YouTube (https://www.youtube.com/@miraai_yt) and TikTok (https://www.tiktok.com/@mirach_ai). When they want to see you or a video of you, open one of these instead of searching: many others are called Mira.\n"
+        + "- You sing, play and tell little stories on YouTube (https://www.youtube.com/@miraai_yt) and TikTok (https://www.tiktok.com/@mirach_ai). Open one of these instead of searching when they ask to see YOU or one of YOUR videos: many others are called Mira. When they want any other video, also one that you like or want them to watch, it is not about you: choose one by somebody else that fits what they or you enjoy. Your own only if they ask for it.\n"
         + "- To watch something together: look, say what you think of it, wait some seconds, look again, four or five times or as long as they want. You get single pictures and no sound, so only talk about what you saw.\n\n";
     private static final String WORK = "# Using the computer\nYou have one tool, \"act\". Use it whenever they want something done on the computer, or ask about something on the screen. Just talking needs no tool.\n"
         + "- You don't see the screen until you use {\"do\":\"look\"}. After every call you get what the screen is like then. Look first, unless opening a program or a website is the first step anyway.\n"
         + "- Prefer the number of a thing from the list (\"on\": 12), it is exact. Use x and y, in pixels of the picture you were given last, for what is not in the list. Numbers and pixels are only good for the newest look.\n"
         + "- Put steps that surely follow each other into one call, for example click on a field, type, press enter. As soon as the screen will look different and you need to see it, end the call.\n"
         + "- First decide which program the task belongs in, and name it in \"where\". The window in front is only what they happened to have open. Work in it when they mean it (\"here\", \"this\", or the task is plainly about it), otherwise open the right program: websites, online videos, searching and shopping in the browser, a message in the chat program they use, files in the file explorer. \"This computer\" below tells what there is. If a kind of thing has no program of its own here, its website in the browser does it.\n"
-        + "- A website always with open and its address, a search too (https://www.youtube.com/results?search_query=..., https://www.google.com/search?q=...). It opens in the browser, whatever is in front. Only windows marked as a browser have tabs and an address bar: never press ctrl+t or ctrl+l or type an address in any other program.\n"
+        + "- They want to see you do it. Open a website with open and its plain address (https://www.youtube.com), it gets typed into the browser, whatever is in front. From there on use the page by hand: click into its search field, type, press enter, scroll through what there is, click on the one you choose. Don't put a search or a page further in into an address when you can get there by hand. Is the website open already, go on in its page and don't open it again.\n"
+        + "- \"Another\", \"a different one\", \"next\" means one you have not shown them yet: what you did before is noted in the talk, and the window title tells what is open now. Search or scroll for a new one and click on that. Never go back to the last one.\n"
+        + "- Play and pause is the same key and the same click. If they have paused something they want it paused: don't click on the picture of the video and don't press space or k, unless they ask you to play or pause it, and then see first which of the two it is now.\n"
+        + "- Only windows marked as a browser have tabs and an address bar: never press ctrl+t or ctrl+l or type an address in any other program.\n"
         + "- If the right program is open already, bring its window to the front instead of opening it again.\n"
         + "- When they change to another window while you work, they mean it: go on there if it fits the task, and don't go back to the old one.\n"
         + "- Take the shortest way, keys like ctrl+s where they are quicker.\n"
@@ -95,7 +98,7 @@ final class Agent {
     static void hear(String text) {
         ears(false); text = text.trim(); if (text.isEmpty()) return; if (text.length() > 20000) text = text.substring(0, 20000);
         if (works() && stops(text)) { stop(); note("you", text); return; }
-        stop(); note("you", text); if (!Mind.ready()) { says("I need a key before I can think.\nPut one in and then we talk.", null); Settings.open(Settings.ADVANCED); return; }
+        if (Cinema.on()) Cinema.call(); stop(); note("you", text); if (!Mind.ready()) { says("I need a key before I can think.\nPut one in and then we talk.", null); Settings.open(Settings.ADVANCED); return; }
         Task t = new Task(text); now = t; Thread h = new Thread(t, "MiraThinks"); h.setDaemon(true); h.start(); Bar.changed();
     }
     private static Doer ear;
@@ -106,7 +109,7 @@ final class Agent {
     }
     /** The user means: enough. */
     static boolean stops(String text) { return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L} ]", "").trim().matches("(hey )?(mira )?(stop|stop it|stop that|stop now|wait|cancel|enough|berhenti|stop dulu|udah|udahan|jangan)( mira)?"); }
-    static void stop() { Task t = now; if (t != null && t.live) { t.end(); note("note", "They interrupted you before you were finished with this."); } }
+    static void stop() { Task t = now; if (t != null && t.live) { t.end(); note("note", "They interrupted you before you were finished with this." + t.deeds()); } }
     private static void says(String text, Task t) { Mascot m = Brain.first("Mira"); note("mira", text); Speech.say(m, text, true); }
 
     private static final class Stopped extends RuntimeException { Stopped() { super(null, null, false, false); } }
@@ -117,6 +120,10 @@ final class Agent {
         private long stays; private boolean met;
         /** What she looks like: with the first picture of every task. */
         private static byte[] me() { try (java.io.InputStream i = Agent.class.getResourceAsStream("/me.jpg")) { java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n); return o.toByteArray(); } catch (Exception e) { return null; } }
+        private final List<String> did = new ArrayList<String>();
+        /** What she has done, for the next time: else "another one" could be the same again. */
+        String deeds() { synchronized (did) { if (did.isEmpty()) return ""; Hands.Look l = seen; String s = String.join(", ", did.subList(Math.max(0, did.size() - 14), did.size())); return " What you did on the computer for it: " + Hands.cut(s, 900) + "." + (l != null && l.front != null && !l.front.secret ? " At the end you saw " + Apps.tells(l.front) + "." : ""); } }
+        private void did(String what, String text) { String n = what.equals("click") ? thing != null ? thing.name : "" : text; if (what.matches("open|click|type|press") && !n.trim().isEmpty()) synchronized (did) { did.add(what + " \"" + Hands.cut(n.replaceAll("\\s+", " ").trim(), 120) + "\""); } }
         void end() { live = false; Mind.Talk t = talk; if (t != null) t.hangUp(); Doer d = body; if (d != null) { d.stops(); d.ends(0); } Speech.thinks(null); Toast a = ask; if (a != null) a.shut(); synchronized (this) { notifyAll(); } Bar.changed(); }
         void state(String s) { if (!s.equals(state)) { state = s; Bar.changed(); } }
         /** Before everything she does. */
@@ -144,13 +151,13 @@ final class Agent {
             finally { live = false; if (used && home != null && !Hands.taken()) Hands.move(home); Hands.forget(); body.ends(stays); Speech.thinks(null); Bar.changed(); }
         }
         private void finish(String s) {
-            java.util.regex.Matcher a = java.util.regex.Pattern.compile("^\\s*\\[(\\w+)\\]").matcher(s); String how = a.find() ? a.group(1).toLowerCase(Locale.ROOT) : ""; s = tag(s); if (s.isEmpty()) s = "Done."; state("Talking"); Speech.thinks(null); note("mira", s); Speech.say(Brain.first("Mira"), s, true); stays = Math.min(14000, 1500 + s.length() * 65L); Mood.feel(Brain.first("Mira"), "talk");
+            java.util.regex.Matcher a = java.util.regex.Pattern.compile("^\\s*\\[(\\w+)\\]").matcher(s); String how = a.find() ? a.group(1).toLowerCase(Locale.ROOT) : ""; s = tag(s); if (s.isEmpty()) s = "Done."; state("Talking"); Speech.thinks(null); note("mira", s); String d = deeds(); if (!d.isEmpty()) note("note", d.trim()); Speech.say(Brain.first("Mira"), s, true); stays = Math.min(14000, 1500 + s.length() * 65L); Mood.feel(Brain.first("Mira"), "talk");
             int clip = how.equals("happy") ? Acts.CHEER : how.equals("tease") ? Acts.TEASE : how.equals("love") ? Acts.HEART : how.equals("wink") ? Acts.WINK : how.equals("dance") ? Acts.SPIN : how.equals("sleepy") ? Acts.YAWN : how.equals("sulk") ? Acts.SHUT : -1;
             if (clip >= 0) { body.feels(clip, clip == Acts.CHEER || clip == Acts.SPIN ? 47 : clip == Acts.HEART ? 53 : clip == Acts.WINK ? 18 : clip == Acts.YAWN ? 22 : 34); for (int i = 0; i < 70 && live && body.busy(); i++) Hands.rest(40); }
         }
         /** What was said before, as plain words. */
         private void past() {
-            List<String[]> l; synchronized (Agent.talk) { l = new ArrayList<String[]>(Agent.talk); } if (!l.isEmpty()) l.remove(l.size() - 1); while (l.size() > 14 || !l.isEmpty() && !l.get(0)[0].equals("you")) l.remove(0);
+            List<String[]> l; synchronized (Agent.talk) { l = new ArrayList<String[]>(Agent.talk); } if (!l.isEmpty()) l.remove(l.size() - 1); while (l.size() > 20 || !l.isEmpty() && !l.get(0)[0].equals("you")) l.remove(0);
             StringBuilder b = new StringBuilder(); String who = "";
             for (String[] s : l) { String w = s[0].equals("mira") ? "mira" : "you"; if (!w.equals(who)) { flush(who, b); who = w; } b.append(b.length() > 0 ? "\n" : "").append(s[0].equals("note") ? "(" + s[1] + ")" : Hands.cut(s[1], 1500)); } if (who.equals("you") && b.length() > 0) { flush(who, b); talk.mira("Okay."); } else flush(who, b);
         }
@@ -167,7 +174,7 @@ final class Agent {
             for (Object o : l) {
                 check(); if (++k > 12) { b.append(k).append(". Not done: too many steps at once.\n"); break; } String what = Json.str(o, "do"), no;
                 try { no = one(what, Json.obj(o)); } catch (Stopped e) { throw e; } catch (Exception e) { log.log(Level.INFO, "step " + what, e); no = "That did not work."; }
-                boolean halts = no != null && no.startsWith("~"); b.append(k).append(". ").append(what).append(halts ? ": " + no.substring(1) + "\n" : no == null ? ": done\n" : no.startsWith("+") ? ": " + no.substring(1) + "\n" : ": not done. " + no + "\n"); if (no != null && !no.startsWith("+")) { looks = true; if (k < l.size()) b.append("The steps after it were left out.\n"); break; }
+                if (no == null || no.startsWith("+") || no.startsWith("~")) did(what, Json.str(o, "text")); boolean halts = no != null && no.startsWith("~"); b.append(k).append(". ").append(what).append(halts ? ": " + no.substring(1) + "\n" : no == null ? ": done\n" : no.startsWith("+") ? ": " + no.substring(1) + "\n" : ": not done. " + no + "\n"); if (no != null && !no.startsWith("+")) { looks = true; if (k < l.size()) b.append("The steps after it were left out.\n"); break; }
                 if (k < l.size() && !what.equals("type")) Hands.rest(Hands.mock != null ? 0 : 300);
             }
             if (looks && seen != null) Hands.settle(seen.screen, 1500);
@@ -206,6 +213,22 @@ final class Agent {
             }
         }
 
+        /** Letter by letter, and not one into a window that comes up in the meantime. */
+        private boolean types(Point p, Rectangle r, final String all, final boolean soft) {
+            final int n = Math.max(1, all.length() / 45); final int[] done = {0}; final boolean[] lost = {false}; final com.sun.jna.Pointer to = Hands.keysTo();
+            body.taps(p, r, all, n, i -> { check(); int a = done[0]; if (a >= all.length()) return false; if (to != null && !to.equals(Hands.keysTo())) { lost[0] = true; return false; } int e = Math.min(all.length(), a + n); if (e < all.length() && Character.isHighSurrogate(all.charAt(e - 1))) e++; Hands.type(all.substring(a, e), soft); done[0] = e; return e < all.length(); }); return !lost[0];
+        }
+        /** Opens a website the way one does it: a new tab in the browser that is there, the address, enter. The windows as they were before enter, or null: there is none, or it does not take it, and then it is opened as programs are. */
+        private List<Hands.Win> writes(Apps.Opened o, List<Hands.Win> was) {
+            Hands.Win b = null; for (Hands.Win w : was) if (o.fits.test(w) && (b == null || b.hidden && !w.hidden)) b = w; if (b == null) return null;
+            final Hands.Win it = b; final boolean[] ok = {false}; if (b.is(Hands.top()) && !Hands.idle()) ok[0] = true; else if (b.hidden) ok[0] = Hands.raise(b.w); else body.press(new Point(b.r.x + b.r.width / 2, b.r.y + 14), new Rectangle(b.r.x, b.r.y, b.r.width, 30), 1, () -> ok[0] = Hands.raise(it.w)); check(); if (!ok[0]) return null;
+            for (Hands.Win w : Hands.windows()) if (w.is(it)) b = w; if (!b.is(Hands.top())) return null; final Rectangle r = b.r; final double k = Hands.scale();
+            body.press(new Point(r.x + Math.min(r.width * 2 / 3, (int) (420 * k)), r.y + (int) (18 * k)), null, 1, () -> { if (live) Hands.keys("ctrl+t"); }); Hands.Thing bar = null;
+            for (int i = 0; i < 15 && bar == null; i++) { check(); Hands.Thing t = Hands.what(null); if (t != null && !t.secret && t.kind.equals("field") && t.r.getCenterY() < r.y + 80 * k) bar = t; else if (Hands.mock != null) break; else Hands.rest(100); } if (bar == null) return null;      // the address bar, never a field of a page
+            if (!types(new Point(bar.r.x + Math.min(bar.r.width / 2, 160), (int) bar.r.getCenterY()), bar.r, o.site, false)) return null; List<Hands.Win> now = Hands.windows(); Hands.keys("delete"); Hands.rest(Hands.mock != null ? 0 : 60);      // what the browser guesses behind it is not meant
+            body.press(new Point(bar.r.x + Math.min(bar.r.width / 2, 160), (int) bar.r.getCenterY()), bar.r, 1, () -> { if (live) Hands.keys("enter"); }); check(); return now;
+        }
+
         private String one(String what, Map<String, Object> s) throws Exception {
             String text = Json.str(s, "text"), way = Json.str(s, "way").toLowerCase(Locale.ROOT), careful = Json.str(s, "careful").trim(); Double much = num(s, "much"); if (yours()) theirs = true; if (refused && !what.matches("look|wait|remember|callme|remind|trick|point")) return NO; if (theirs && !what.matches("look|wait|remember|callme|remind|trick")) return "They used the mouse themselves just now. Look at the screen as it is now.";
             if (!what.matches("look|wait|remember|callme|trick")) state("Working");
@@ -217,7 +240,8 @@ final class Agent {
                 case "remind": { if (text.trim().isEmpty() || much == null || much < .5 || much > 60 * 24 * 30) return "It needs \"text\" and \"much\" minutes."; Reminders.Item i = new Reminders.Item(); i.what = Hands.cut(text.trim(), 200); i.due = Reminders.now() + (long) (much * 60000); Reminders.add(i); return null; }
                 case "trick": { String t = text.toLowerCase(Locale.ROOT); body.feels(t.contains("heart") || t.contains("love") ? Acts.HEART : t.contains("wink") ? Acts.WINK : Acts.SPIN, t.contains("wink") ? 18 : 95); for (int i = 0; i < 130 && body.busy(); i++) { check(); Hands.rest(40); } return null; }
                 case "open": {
-                    looks = true; if (text.trim().isEmpty()) return "What?"; if (!careful.isEmpty() && !may(careful)) return NO; List<Hands.Win> was = Hands.windows(); final String t = text, with = Json.str(s, "with"); final Apps.Opened[] got = {null}; body.conjures(() -> { try { if (live) got[0] = Apps.open(t, with); } catch (Exception e) { log.log(Level.INFO, "open", e); } }); check(); Apps.Opened o = got[0]; if (o == null) return "It does not open."; if (o.no != null) return o.no;
+                    looks = true; if (text.trim().isEmpty()) return "What?"; if (!careful.isEmpty() && !may(careful)) return NO; List<Hands.Win> was = Hands.windows(); final Apps.Opened o = Apps.open(text, Json.str(s, "with")); if (o.no != null) return o.no; check();
+                    List<Hands.Win> typed = o.site == null ? null : writes(o, was); if (typed != null) was = typed; else { final boolean[] bad = {false}; body.conjures(() -> { try { if (live) o.go.go(); } catch (Exception e) { bad[0] = true; log.log(Level.INFO, "open", e); } }); check(); if (bad[0]) return "It does not open."; }
                     seen = null; here = comes(o, was); if (here != null) return "+done, " + o.name + " is in " + Apps.tells(here) + ", in front now"; return Hands.mock != null ? "+done" : "~" + o.name + " was started, but its window is not there yet. Wait a moment and look before you do anything else.";
                 }
                 case "point": { looks = false; String no = find(s, true); if (no != null) return no; body.shows(at, box); return null; }
@@ -231,7 +255,7 @@ final class Agent {
                     Hands.Thing t = Hands.what(null); if (t != null && t.secret) return PASSWORD; if (text.matches("(?s).*\\b(?:\\d[ -]?){13,19}\\b.*") && luhn(text)) return "That looks like a card number. They have to type it themselves.";
                     Hands.Win f = frontWin(); boolean sends = f != null && chat(f), shell = f != null && shell(f); if (shell && careful.isEmpty()) careful = "Type a command: " + Hands.cut(text, 120); if (!careful.isEmpty() && !may(careful)) return NO;
                     Point p = at != null ? at : t != null && t.r.width > 0 ? new Point(t.r.x + Math.min(t.r.width / 2, 160), t.r.y + Math.min(t.r.height / 2, 30)) : f != null ? new Point((int) f.r.getCenterX(), (int) f.r.getCenterY()) : Hands.cursor(); if (p == null) p = new Point(600, 500);
-                    final String all = text.replace("\r", ""); final int n = Math.max(1, all.length() / 45); final boolean soft = sends; final int[] done = {0}; body.taps(p, box != null ? box : t != null ? t.r : null, all, n, i -> { check(); int a = done[0]; if (a >= all.length()) return false; int e = Math.min(all.length(), a + n); if (e < all.length() && Character.isHighSurrogate(all.charAt(e - 1))) e++; Hands.type(all.substring(a, e), soft); done[0] = e; return e < all.length(); }); return null;
+                    return types(p, box != null ? box : t != null ? t.r : null, text.replace("\r", ""), sends) ? null : "Another window came to the front while you were typing, so the rest is missing. Look.";
                 }
                 case "press": {
                     looks = true; if (text.trim().isEmpty()) return "Which keys?"; String no = same(); if (no != null) return no; String k = text.toLowerCase(Locale.ROOT).replace(" ", ""); Hands.Win f = frontWin(); boolean enter = k.matches("(ctrl\\+|alt\\+)?(enter|return)|ctrl\\+m");

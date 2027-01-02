@@ -99,9 +99,10 @@ final class Apps {
 
     // ------------------------------------------------------------------ opening
 
-    /** What was opened and how its window is known, or (no) what is wrong. */
-    static final class Opened { final String no, name; final Predicate<Hands.Win> fits; Opened(String no, String name, Predicate<Hands.Win> fits) { this.no = no; this.name = name; this.fits = fits; } }
-    private static Opened no(String why) { return new Opened(why, null, null); }
+    interface Go { void go() throws Exception; }
+    /** What is to be opened, how its window is known and how to start it, or (no) what is wrong. site: its address, when it is a website. */
+    static final class Opened { final String no, name; final Predicate<Hands.Win> fits; final Go go; String site; Opened(String no, String name, Predicate<Hands.Win> fits, Go go) { this.no = no; this.name = name; this.fits = fits; this.go = go; } }
+    private static Opened no(String why) { return new Opened(why, null, null, null); }
     private static String plain(String s) { return s.toLowerCase(Locale.ROOT).replaceAll("\\.exe$", "").replaceAll("[^\\p{L}\\p{N}+#]+", " ").trim(); }
     private static int fits(String name, String n) { String s = plain(name); int f = s.equals(n) ? 100 : s.startsWith(n + " ") ? 80 : s.endsWith(" " + n) ? 70 : (" " + s + " ").contains(" " + n + " ") ? 60 : n.startsWith(s + " ") || n.endsWith(" " + s) ? 50 : n.length() > 3 && s.contains(n) ? 40 : 0; return f < 100 && name.matches(ODD) ? Math.min(f, 5) : f; }
     /** The program that is meant, or null. */
@@ -116,25 +117,25 @@ final class Apps {
     static final List<String> FOLDERS = Arrays.asList("desktop", "documents", "downloads", "pictures", "music", "videos");
     private static final String SITES = "youtube|google|gmail|facebook|instagram|twitter|reddit|netflix|github|tiktok|linkedin|pinterest|twitch|amazon|tokopedia|chatgpt";
 
-    /** A website, a folder or a program; with: the browser for a website, when it is not to be the usual one. */
+    /** Nothing is started yet. A website, a folder or a program; with: the browser for a website, when it is not to be the usual one. */
     static Opened open(String what, String with) throws Exception {
         String s = what.trim(), low = s.toLowerCase(Locale.ROOT), n = plain(s); String[] a = null;
         if (low.matches("(https?://)?([\\p{L}\\p{N}-]+\\.)+\\p{L}{2,}([/:?#].*)?") && !low.endsWith(".exe") && ((a = app(s)) == null || fits(a[0], n) < 100)) return site(s, with);
         if (low.matches("^[a-z][a-z0-9+.-]+:.*") && !low.matches("^[a-z]:.*")) return no("Only websites that begin with https:// or http:// can be opened like this.");
         final Predicate<Hands.Win> folder = w -> w.app.equalsIgnoreCase("explorer") && !w.sort.equals("#32770");
-        if (FOLDERS.contains(low)) { if (!Hands.told("folder " + low)) new ProcessBuilder("explorer.exe", "shell:" + (low.equals("documents") ? "Personal" : low.equals("pictures") ? "My Pictures" : low.equals("music") ? "My Music" : low.equals("videos") ? "My Video" : s)).start(); return new Opened(null, "The folder " + low, folder); }
-        if (low.matches("^[a-z]:[\\\\/].*")) { File f = new File(s); if (!f.isDirectory()) return no("Only folders can be opened by their path. Open the folder and click on the file."); if (!Hands.told("folder " + s)) new ProcessBuilder("explorer.exe", f.getCanonicalPath()).start(); return new Opened(null, "The folder " + f.getName(), folder); }
+        if (FOLDERS.contains(low)) return new Opened(null, "The folder " + low, folder, () -> { if (!Hands.told("folder " + low)) new ProcessBuilder("explorer.exe", "shell:" + (low.equals("documents") ? "Personal" : low.equals("pictures") ? "My Pictures" : low.equals("music") ? "My Music" : low.equals("videos") ? "My Video" : s)).start(); });
+        if (low.matches("^[a-z]:[\\\\/].*")) { File f = new File(s); if (!f.isDirectory()) return no("Only folders can be opened by their path. Open the folder and click on the file."); return new Opened(null, "The folder " + f.getName(), folder, () -> { if (!Hands.told("folder " + s)) new ProcessBuilder("explorer.exe", f.getCanonicalPath()).start(); }); }
         a = app(s); int f = a == null ? 0 : fits(a[0], n);
         if (f < 100) for (String[] k : KINDS) if (n.matches("(my |the |default )?(" + k[2] + ")")) { String[] r = role(k[0]); if (r != null) { String[] x = app(r[1]); for (String[] y : all()) if (y[1].equalsIgnoreCase(r[2])) x = y; if (x != null) { a = x; f = 100; } } }
         if (f < 100 && n.matches(SITES)) return site("https://www." + n + ".com", with);                                   // not installed here, so it is the website
         if (a == null) return no("There is no program \"" + s + "\" on this computer. Is it a website, open its address: it opens in " + browser() + ". Else take one of the installed programs that does the same, or tell them.");
-        final String[] it = a; if (!Hands.told("app " + a[0])) new ProcessBuilder("explorer.exe", a[1].matches("[a-z][\\w.]+://.*") ? a[1] : "shell:AppsFolder\\" + a[1]).start(); return new Opened(null, a[0], w -> belongs(it, w));
+        final String[] it = a; return new Opened(null, a[0], w -> belongs(it, w), () -> { if (!Hands.told("app " + it[0])) new ProcessBuilder("explorer.exe", it[1].matches("[a-z][\\w.]+://.*") ? it[1] : "shell:AppsFolder\\" + it[1]).start(); });
     }
     private static Opened site(String s, String with) throws Exception {
         java.net.URI u = new java.net.URI((s.toLowerCase(Locale.ROOT).startsWith("http") ? s : "https://" + s).replace(" ", "%20")); String n = plain(with), name = browser(); String[] b = null;
         if (!n.isEmpty()) { int most = 0; for (String[] x : browsers()) { int f = fits(x[0], n); if (f > most) { most = f; b = x; } } if (b == null) return no("There is no browser \"" + with + "\" here. Websites open in " + name + "."); }
         else for (String[] x : browsers()) if (x[0].equals(name)) b = x;
-        if (!Hands.told("browse " + u + (n.isEmpty() ? "" : " with " + b[0]))) { if (n.isEmpty()) java.awt.Desktop.getDesktop().browse(u); else new ProcessBuilder(b[1], u.toString()).start(); }
-        final String exe = b == null ? null : new File(b[1]).getName(); return new Opened(null, "The website", w -> !w.secret && browser(w) && (exe == null || exe.equalsIgnoreCase(w.app + ".exe")));
+        final String[] by = b; final String exe = b == null ? null : new File(b[1]).getName(); Opened o = new Opened(null, "The website", w -> !w.secret && browser(w) && (exe == null || exe.equalsIgnoreCase(w.app + ".exe")),
+            () -> { if (!Hands.told("browse " + u + (n.isEmpty() ? "" : " with " + by[0]))) { if (n.isEmpty()) java.awt.Desktop.getDesktop().browse(u); else new ProcessBuilder(by[1], u.toString()).start(); } }); o.site = u.toString(); return o;
     }
 }

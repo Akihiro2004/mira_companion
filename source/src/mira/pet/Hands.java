@@ -154,6 +154,10 @@ final class Hands {
     }
     /** It is in front, or a dialog of its own is. */
     private static boolean leads(Pointer w) { Pointer f = U.I.GetForegroundWindow(); return f != null && (w.equals(f) || w.equals(U.I.GetAncestor(f, 3))); }
+    /** How much larger Windows makes everything. */
+    static double scale() { try { return java.awt.Toolkit.getDefaultToolkit().getScreenResolution() / 96.0; } catch (Throwable t) { return 1; } }
+    /** The window that gets the keys. */
+    static Pointer keysTo() { return mock != null ? null : U.I.GetForegroundWindow(); }
     static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
 
     static List<Rectangle> screens() {
